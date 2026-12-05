@@ -1,0 +1,41 @@
+prompt_index,object,scene,lighting,plain,framing,negative
+0,small round table,on a sidewalk,"strong sunlight, clear sky",none,none,none
+1,picnic table,on a snowy field,harsh midday sunlight,none,none,weak
+2,horse,on stone pavement,bright afternoon sunlight from the side,weak,weak,weak
+3,scooter,in a desert,bright afternoon sunlight from the side,clear,clear,weak
+4,wooden crate,on an empty concrete plaza,"hard direct sunlight, sunny day",clear,clear,clear
+5,trash can,on a flat rooftop,"hard direct sunlight, sunny day",weak,none,clear
+6,lounge chair,on a sidewalk,harsh midday sunlight,clear,clear,clear
+7,vintage van,on a snowy field,harsh midday sunlight,weak,weak,weak
+8,trash can,on a wooden deck,"strong sunlight, clear sky",none,none,weak
+9,armchair,on a dirt path,harsh midday sunlight,clear,clear,weak
+10,beach ball,on a flat rooftop,bright afternoon sunlight from the side,clear,clear,clear
+11,motorcycle,on an empty concrete plaza,"hard direct sunlight, sunny day",clear,none,clear
+12,potted plant,on a flat rooftop,harsh midday sunlight,weak,weak,none
+13,child playing,on an empty concrete plaza,harsh midday sunlight,clear,weak,clear
+14,tractor,on a wooden deck,harsh midday sunlight,weak,weak,clear
+15,child playing,on an empty concrete plaza,bright afternoon sunlight from the side,clear,clear,clear
+16,deer,on a flat rooftop,bright afternoon sunlight from the side,none,none,none
+17,watering can,on a white concrete floor,bright afternoon sunlight from the side,clear,clear,clear
+18,bicycle,on a flat rooftop,harsh midday sunlight,weak,weak,clear
+19,barrel,in a desert,bright afternoon sunlight from the side,none,none,weak
+20,metal bucket,on a flat rooftop,"strong sunlight, clear sky",clear,clear,clear
+21,child playing,on a snowy field,"strong sunlight, clear sky",clear,clear,weak
+22,vintage van,on a flat rooftop,"hard direct sunlight, sunny day",weak,weak,weak
+23,woman standing,on stone pavement,bright afternoon sunlight from the side,clear,clear,weak
+24,cow,on a sidewalk,"hard direct sunlight, sunny day",clear,clear,clear
+25,wooden chair,on an empty tennis court,"strong sunlight, clear sky",clear,clear,clear
+26,trash can,on an empty concrete plaza,bright afternoon sunlight from the side,weak,weak,none
+27,basketball,on a white concrete floor,bright afternoon sunlight from the side,clear,clear,clear
+28,woman standing,on an empty concrete plaza,bright afternoon sunlight from the side,weak,weak,weak
+29,armchair,on an empty concrete plaza,"strong sunlight, clear sky",clear,none,weak
+30,fire hydrant,in a desert,harsh midday sunlight,weak,weak,none
+31,wooden chair,on an empty concrete plaza,"hard direct sunlight, sunny day",clear,clear,clear
+32,watering can,in a desert,"hard direct sunlight, sunny day",weak,weak,clear
+33,pickup truck,on a wooden deck,bright afternoon sunlight from the side,weak,weak,weak
+34,basketball,in a desert,"hard direct sunlight, sunny day",weak,weak,weak
+35,garden gnome,on a sidewalk,"hard direct sunlight, sunny day",none,none,none
+36,fire hydrant,on a white concrete floor,bright afternoon sunlight from the side,none,none,none
+37,wooden crate,on a white concrete floor,"hard direct sunlight, sunny day",weak,weak,weak
+38,scooter,on a dirt path,harsh midday sunlight,none,none,none
+39,cow,on an empty concrete plaza,"hard direct sunlight, sunny day",none,none,weak

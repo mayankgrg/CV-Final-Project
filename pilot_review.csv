@@ -1,0 +1,41 @@
+image,shadow,object_ok,note
+00000_s0.png,clear,yes,van shadow on dirt
+00001_s1.png,weak,yes,shadow lost in grass texture
+00002_s2.png,clear,yes,long leg shadows on deck
+00003_s3.png,none,no,no jogger; only tree shade on road
+00004_s4.png,none,no,sun flare; lamp barely visible
+00005_s5.png,clear,yes,chair shadows on sand
+00006_s6.png,none,no,sunset backlit; no bench
+00007_s7.png,weak,yes,small shadow under bike
+00008_s8.png,weak,yes,soft shadow under chair on grass
+00009_s9.png,weak,yes,dusk; low contrast
+00010_s10.png,clear,yes,trash can shadow on plaza
+00011_s11.png,clear,yes,long child shadow on snow
+00012_s12.png,weak,yes,close-up; no clear cast shadow
+00013_s13.png,none,yes,no visible shadow; blue face artifact
+00014_s14.png,weak,yes,wet-sand reflection more than shadow
+00015_s15.png,none,no,camel tiny and garbled
+00016_s16.png,weak,yes,small shadow under goat
+00017_s17.png,none,no,no suitcase; shadows of unseen object
+00018_s18.png,clear,partial,legs cropped; clear shadow
+00019_s19.png,none,yes,close-up; no ground shadow
+00020_s20.png,clear,yes,pot shadow on concrete
+00021_s21.png,weak,yes,small shadow; blue face artifact
+00022_s22.png,clear,yes,motorcycle shadow on sand
+00023_s23.png,clear,yes,goat shadow; blue face artifact
+00024_s24.png,clear,yes,sheep shadow on plaza; blue face artifact
+00025_s25.png,clear,yes,ball shadow on dirt
+00026_s26.png,clear,yes,bike shadow on stone
+00027_s27.png,none,no,no stool
+00028_s28.png,weak,yes,cone tiny
+00029_s29.png,none,no,backlit; goat missing
+00030_s30.png,weak,yes,tractor shadow faint on grass
+00031_s31.png,clear,yes,backlit chair shadow toward camera
+00032_s32.png,clear,yes,motorcycle shadow on grass
+00033_s33.png,clear,yes,pot shadow on pavement
+00034_s34.png,weak,yes,faint shadow on snow
+00035_s35.png,none,yes,backlit silhouette; no ground shadow
+00036_s36.png,none,no,extreme close-up of cone
+00037_s37.png,weak,yes,shadow under chair on grass
+00038_s38.png,clear,yes,table shadow on plaza
+00039_s39.png,weak,yes,faint lamp shadow; black and white

@@ -1,0 +1,11 @@
+torch
+diffusers
+transformers
+accelerate
+safetensors
+scipy
+pillow
+timm
+omegaconf
+matplotlib
+gdown

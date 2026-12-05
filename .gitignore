@@ -1,0 +1,20 @@
+# environments / editor / OS
+.venv/
+__pycache__/
+*.pyc
+.vscode/
+.DS_Store
+
+# large or regenerable data (lives on HPC /scratch or is re-created by the scripts)
+weights/
+images/
+images.zip
+labels/
+outputs/
+*.pt
+*.pth
+*.npy
+*.tmp
+
+# third-party code is re-cloned by setup_third_party.sh
+third_party/
