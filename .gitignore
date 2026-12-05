@@ -6,11 +6,10 @@ __pycache__/
 .DS_Store
 
 # large or regenerable data (lives on HPC /scratch or is re-created by the scripts)
-weights/
-images/
-images.zip
-labels/
-outputs/
+/weights/
+/images/
+/images.zip
+/labels/
 *.pt
 *.pth
 *.npy
