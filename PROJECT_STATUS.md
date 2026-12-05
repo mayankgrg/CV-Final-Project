@@ -43,9 +43,10 @@ _Last updated: 2026-12-04_
 | 2.3 | Full sweep | Job 57532 (25 min): 16 layers + latent × 15 steps × {shadow, cast, object, dark, dark_ns} on 1000 images (756 train / 244 test) → `results/probes.csv`, figures in `results/figs/` | ✅ | — |
 | 2.4 | Metrics | AP (main), Dice, IoU, chance + position-prior baselines | ✅ | — |
 | **3** | **Controls & baselines** | | ⏳ | ≈ 5 h |
-| 3.1 | Random-model control | Same probes on an untrained U-Net (Paper 1's control) | ⏳ | 2 h |
+| 3.1 | Random-model control | Same probes on an untrained U-Net fed the exact same inputs (job 58701) → `results/probes_random.csv`, dash-dot curves in `results/figs/emergence_ap.png`, `heatmap_ap_random.png`. Object: random ≤ prior at all steps → object layout is learned. Shadow: random gets 0.42 → 0.64 (tracks the noisy latent: darkness in the input), trained 0.59 → 0.82; the learned part dominates early (69% of the gain over prior at step 0, 36% at the end). Cast shadow: 70–95% of gain beyond random → learned. Dark pixels: random nearly matches trained late (0.72 vs 0.80) | ✅ | — |
 | 3.2 | Pixel baseline | Shadow detector on the noisy intermediate images: does the model know before pixels show it? | ⏳ | 2 h |
 | 3.3 | Dark vs shadow | Compare shadow probe to dark-pixel probe | ⏳ | 1 h |
+| 3.4 | Error bars | `probe.py --per-image` saves each test image's AP/Dice (+ probe feature mean/std for 4.3); `bootstrap.py` resamples test prompts → 95% CIs on curves and on emergence-step gaps (cast vs object). Both tested on 24 Mac images. Needs the second sweep (`results/probes_v2.csv`, ~25 min GPU) | 🔄 | 30 min |
 | **4** | **Analysis** | | ⏳ | ≈ 6 h |
 | 4.1 | Heatmaps | Probe score for layer × step, per property | ⏳ | 2 h |
 | 4.2 | Emergence curves | Shadow vs object score over steps — the main result | ⏳ | 2 h |
@@ -85,3 +86,5 @@ _Last updated: 2026-12-04_
   4. Darkness: area-matched dark pixels track shadow almost exactly, but dark-not-shadow is weakly decodable (chance-corrected 0.26 vs shadow 0.76) → decodable darkness is mostly shadow.
   5. Layers fairly uniform after 16×16 pooling; mid (8×8) weakest; shadow best dec3_l2, object/cast best dec2_l1. Don't over-read layer differences.
   Open checks: random-weights U-Net control (is step-0 knowledge trivial?), bootstrap CIs on timing, size/difficulty check for cast vs object.
+- 2026-12-05 — While the random control runs: `probe.py` now writes per-image metrics (`--per-image`) and saves feature mean/std with the probe weights; new `bootstrap.py` (prompt-level bootstrap, layer re-picked per resample) for CIs on emergence timing. Second sweep to submit as a parallel GPU job.
+- 2026-12-05 — **Random-weights control done.** Step-0 shadow knowledge is learned (trained 0.59 vs random 0.42 vs prior 0.34); object knowledge is entirely learned (random below prior — a 1×1 probe on random features can't even express the position prior). Late-step shadow decoding is partly just darkness already visible in the input (random 0.64, latent 0.66 vs trained 0.82), so the paper should emphasise early steps and the cast shadow, which stays mostly learned (trained 0.63 vs random 0.31). Second sweep (job 58754, per-image metrics) running.

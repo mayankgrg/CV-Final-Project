@@ -18,6 +18,7 @@ Metrics on the test images, per label:
     ap          average precision over all test pixels (threshold-free)
     base_ap     share of positive pixels = AP of a random guess
     prior_*     same metrics for the position prior (average training mask as the prediction)
+--per-image DIR also writes each test image's AP and Dice (for bootstrap error bars, bootstrap.py).
 Activations are read with torch.load(mmap=True) so only the current layer is pulled from disk.
 """
 
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import gzip
 import random
 import time
 from pathlib import Path
@@ -101,6 +103,16 @@ def average_precision(prob: torch.Tensor, target: torch.Tensor) -> float:
     return float((precision * y).sum() / y.sum())
 
 
+def per_image_ap(prob: torch.Tensor, tgt: torch.Tensor) -> torch.Tensor:
+    """AP of each row: prob [N, P], tgt bool [N, P] -> [N]; NaN where a row has no positives."""
+    order = torch.argsort(prob, dim=1, descending=True)
+    y = torch.gather(tgt.float(), 1, order)
+    precision = torch.cumsum(y, 1) / torch.arange(1, y.shape[1] + 1, device=y.device)
+    npos = y.sum(1)
+    ap = (precision * y).sum(1) / npos.clamp_min(1)
+    return torch.where(npos > 0, ap, torch.full_like(ap, float("nan")))
+
+
 def train_probe(xtr, ytr, xte, yte, res, device, epochs, lr, batch):
     """xtr [N,C,h,w] fp16 (cpu), ytr [N,L,res,res]. Returns per-label metric dicts."""
     C, L = xtr.shape[1], ytr.shape[1]
@@ -147,11 +159,15 @@ def train_probe(xtr, ytr, xte, yte, res, device, epochs, lr, batch):
         union = psum + tsum - inter
         iou = torch.where(both_empty, torch.ones_like(inter), inter / union.clamp_min(1))
         out = []
+        img_ap = torch.empty(prob.shape[0], L)
         for j in range(L):
             out.append(dict(dice=float(dice[:, j].mean()), iou=float(iou[:, j].mean()),
                             ap=average_precision(prob[:, j].cpu(), y[:, j].cpu()),
                             base_ap=float(tgt[:, j].float().mean())))
-    return out, probe.weight.detach().cpu().view(L, C), probe.bias.detach().cpu()
+            img_ap[:, j] = per_image_ap(prob[:, j].flatten(1), tgt[:, j].flatten(1)).cpu()
+    per_img = dict(ap=img_ap, dice=dice.cpu())                     # each [Nte, L]
+    norm = dict(mean=mean.view(C).cpu(), std=std.view(C).cpu())     # needed to apply the probe later
+    return out, probe.weight.detach().cpu().view(L, C), probe.bias.detach().cpu(), per_img, norm
 
 
 def main():
@@ -167,7 +183,10 @@ def main():
     p.add_argument("--epochs", type=int, default=30)
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--batch", type=int, default=64)
-    p.add_argument("--save-probes", default=None, help="optional .pt to store all probe weights")
+    p.add_argument("--save-probes", default=None,
+                   help="optional .pt to store all probe weights + feature mean/std (to apply them later)")
+    p.add_argument("--per-image", default=None,
+                   help="optional folder: per-test-image AP and Dice, <layer>.csv.gz + prior.csv.gz (for bootstrap)")
     p.add_argument("--device", default=None)
     args = p.parse_args()
 
@@ -205,7 +224,17 @@ def main():
         tot = pred.sum(dim=(1, 2)).float() + tgt.sum(dim=(1, 2)).float()
         dice = torch.where(tot == 0, torch.ones_like(inter), 2 * inter / tot.clamp_min(1))
         iou = torch.where(tot == 0, torch.ones_like(inter), inter / (tot - inter).clamp_min(1))
-        prior[name] = dict(ap=average_precision(pm, yte[:, j]), dice=float(dice.mean()), iou=float(iou.mean()))
+        prior[name] = dict(ap=average_precision(pm, yte[:, j]), dice=float(dice.mean()), iou=float(iou.mean()),
+                           img_ap=per_image_ap(pm.flatten(1), tgt.flatten(1)), img_dice=dice)
+    pi_dir = Path(args.per_image) if args.per_image else None
+    if pi_dir:
+        pi_dir.mkdir(parents=True, exist_ok=True)
+        with gzip.open(pi_dir / "prior.csv.gz", "wt", newline="") as fh:
+            pw = csv.writer(fh)
+            pw.writerow(["label", "stem", "ap", "dice"])
+            for name in spec:
+                for k, s in enumerate(test):
+                    pw.writerow([name, s, f"{prior[name]['img_ap'][k]:.4f}", f"{prior[name]['img_dice'][k]:.4f}"])
     print("position-prior AP: " + ", ".join(f"{k}={v['ap']:.3f}" for k, v in prior.items()), flush=True)
 
     # resume: layers already complete in the CSV (all steps x all labels) are skipped
@@ -238,15 +267,28 @@ def main():
             t0 = time.time()
             xtr_all, steps, tsteps = load_layer([act_dir / f"{s}.pt" for s in train], layer)
             xte_all, _, _ = load_layer([act_dir / f"{s}.pt" for s in test], layer)
+            img_rows = []
             for si, (step, ts) in enumerate(zip(steps, tsteps)):
-                res, wgt, bias = train_probe(xtr_all[:, si], ytr, xte_all[:, si], yte, args.res, device,
-                                             args.epochs, args.lr, args.batch)
+                res, wgt, bias, per_img, norm = train_probe(xtr_all[:, si], ytr, xte_all[:, si], yte, args.res,
+                                                            device, args.epochs, args.lr, args.batch)
                 for name, m in zip(spec, res):
                     w.writerow([layer, step, ts, name, f"{m['dice']:.4f}", f"{m['iou']:.4f}",
                                 f"{m['ap']:.4f}", f"{m['base_ap']:.4f}", f"{prior[name]['ap']:.4f}",
                                 f"{prior[name]['dice']:.4f}", f"{prior[name]['iou']:.4f}", len(train), len(test)])
+                if pi_dir:
+                    for j, name in enumerate(spec):
+                        for k, s in enumerate(test):
+                            img_rows.append([step, name, s, f"{per_img['ap'][k, j]:.4f}",
+                                             f"{per_img['dice'][k, j]:.4f}"])
                 if args.save_probes:
-                    probes[(layer, step)] = dict(weight=wgt, bias=bias, labels=list(spec))
+                    probes[(layer, step)] = dict(weight=wgt, bias=bias, labels=list(spec), **norm)
+            if pi_dir:                               # written before the CSV flush, so resume stays consistent
+                tmp = pi_dir / f"{layer}.csv.gz.tmp"
+                with gzip.open(tmp, "wt", newline="") as gz:
+                    gw = csv.writer(gz)
+                    gw.writerow(["step", "label", "stem", "ap", "dice"])
+                    gw.writerows(img_rows)
+                tmp.rename(pi_dir / f"{layer}.csv.gz")
             fh.flush()
             shape = tuple(xtr_all.shape[2:])
             del xtr_all, xte_all

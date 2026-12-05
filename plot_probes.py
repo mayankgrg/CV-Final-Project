@@ -119,10 +119,18 @@ def emergence(rows, labels, steps, metric, out_png, out_csv, control=None):
     axes = np.atleast_1d(axes)
     for ax, (title, labs) in zip(axes, panels):
         style(ax)
+        # end labels: keep >= 9 pt apart vertically so close curves don't overprint
+        pt_per_unit = 4.2 * 72 * 0.75 / 0.8          # approx: axes ~75% of 4.2 in, y span ~0.8 AP
+        offs, last = {}, None
+        for v, lab in sorted(((best[lab][-1][1], lab) for lab in labs), reverse=True):
+            pos = v * pt_per_unit
+            if last is not None:
+                pos = min(pos, last - 9)
+            offs[lab], last = pos - v * pt_per_unit, pos
         for lab in labs:
             ys = [v for _, v in best[lab]]
             ax.plot(steps, ys, color=COLOR.get(lab, INK), lw=2, marker="o", ms=4, label=NICE.get(lab, lab))
-            ax.annotate(NICE.get(lab, lab), (steps[-1], ys[-1]), xytext=(6, 0), textcoords="offset points",
+            ax.annotate(NICE.get(lab, lab), (steps[-1], ys[-1]), xytext=(6, offs[lab]), textcoords="offset points",
                         va="center", fontsize=8, color=INK)
             if lab == "shadow" and latent.get(lab):
                 ax.plot(steps, [latent[lab].get(s, np.nan) for s in steps], color=COLOR[lab], lw=1.2,
