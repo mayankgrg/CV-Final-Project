@@ -175,16 +175,24 @@ def main():
     # figure: progress with 95% bands, shadow / object / cast
     fig, ax = plt.subplots(figsize=(7, 4.2), constrained_layout=True)
     style(ax)
-    for lab in [l for l in ("object", "shadow", "cast") if l in labels]:
+    show = [l for l in ("object", "shadow", "cast") if l in labels]
+    ymin = min(0.0, float(np.nanmin(progress[[labels.index(l) for l in show], 0])) - 0.05)
+    ymax = 1.08
+    pt_per_unit = 4.2 * 72 * 0.75 / (ymax - ymin)
+    offs, last = {}, None                                  # stack end labels >= 10 pt apart
+    for v, lab in sorted(((progress[labels.index(l), 0, -1], l) for l in show), reverse=True):
+        y = v * pt_per_unit if last is None else min(v * pt_per_unit, last - 10)
+        offs[lab], last = y - v * pt_per_unit, y
+    for lab in show:
         j = labels.index(lab)
         ax.fill_between(steps, lo(progress[j, 1:].T), hi(progress[j, 1:].T), color=COLOR[lab], alpha=0.18, lw=0)
         ax.plot(steps, progress[j, 0], color=COLOR[lab], lw=2, marker="o", ms=4, label=NICE[lab])
-        ax.annotate(NICE[lab], (steps[-1], progress[j, 0, -1]), xytext=(6, 0), textcoords="offset points",
+        ax.annotate(NICE[lab], (steps[-1], progress[j, 0, -1]), xytext=(6, offs[lab]), textcoords="offset points",
                     va="center", fontsize=8, color=INK)
     for thr in (0.5, 0.9):
         ax.axhline(thr, color=INK2, lw=0.8, ls=":")
     ax.set_xticks(steps)
-    ax.set_ylim(-0.2, 1.15)
+    ax.set_ylim(ymin, ymax)
     ax.set_xlim(steps[0] - 0.3, steps[-1] + 4.5)
     ax.set_xlabel("denoising step (0 = pure noise, last = final image)", color=INK2, fontsize=8)
     ax.set_ylabel(f"progress from {'position prior' if args.baseline == 'prior' else '0'} to best ({args.metric})", color=INK2, fontsize=8)

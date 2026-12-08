@@ -14,6 +14,9 @@ __pycache__/
 *.pth
 *.npy
 *.tmp
+# download bundles (their contents are tracked unpacked, or are regenerable masks)
+*.zip
+*.tar.gz
 
 # third-party code is re-cloned by setup_third_party.sh
 third_party/

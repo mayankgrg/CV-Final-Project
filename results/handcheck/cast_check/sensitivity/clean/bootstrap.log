@@ -1,0 +1,18 @@
+106 test images, 92 prompts, 16 layers, 15 steps, labels ['shadow', 'cast', 'object', 'dark', 'dark_ns'], metric ap (mean per image), 2000 resamples
+
+emergence step (first step with progress >= threshold), full data [95% CI]:
+  shadow   50%: 1 [0, 2]   90%: 5 [4, 6]
+  cast     50%: 1 [1, 2]   90%: 5 [4, 6]
+  object   50%: 1 [0, 1]   90%: 4 [4, 5]
+  dark     50%: 0 [0, 1]   90%: 5 [5, 6]
+  dark_ns  50%: 1 [0, 2]   90%: 6 [4, 6]
+
+gaps in emergence step (a - b; > 0 means a comes later):
+  cast   - object @50%: +0 steps  [95% CI +0, +1]  P(later)=0.27  P(earlier)=0.01
+  cast   - object @90%: +1 steps  [95% CI -1, +2]  P(later)=0.64  P(earlier)=0.03
+  shadow - object @50%: +0 steps  [95% CI -1, +1]  P(later)=0.20  P(earlier)=0.06
+  shadow - object @90%: +1 steps  [95% CI -1, +2]  P(later)=0.52  P(earlier)=0.09
+  cast   - shadow @50%: +0 steps  [95% CI +0, +1]  P(later)=0.13  P(earlier)=0.01
+  cast   - shadow @90%: +0 steps  [95% CI -1, +1]  P(later)=0.26  P(earlier)=0.04
+
+-> /private/tmp/claude-501/s/041342516271/scratchpad/sens/clean

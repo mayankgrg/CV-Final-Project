@@ -19,7 +19,9 @@
 set -euo pipefail
 
 BASE=/scratch/$USER/cv_project
-L=$BASE/pass1/labels
+L=${LABELS:-$BASE/pass1/labels}      # LABELS=... TAG=_v3 sbatch hpc/probe.sbatch  -> probes_v3.csv
+TAG=${TAG:-}
+echo "labels: $L | tag: '$TAG'"
 echo "job $SLURM_JOB_ID on $(hostname) | restart count: ${SLURM_RESTART_COUNT:-0}"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 source "$BASE/env.sh"
@@ -27,4 +29,4 @@ cd "$BASE/code"
 
 exec python -u probe.py --acts "$BASE/pass2/activations" \
     --label shadow="$L/shadow" cast="$L/cast" object="$L/object" dark="$L/dark" dark_ns="$L/dark_nonshadow" \
-    --out "$BASE/results/probes.csv" --save-probes "$BASE/results/probes_weights.pt" "$@"
+    --out "$BASE/results/probes$TAG.csv" --save-probes "$BASE/results/probes${TAG}_weights.pt" "$@"

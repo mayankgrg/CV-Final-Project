@@ -1,0 +1,6 @@
+size 0.00-0.06 (n obj 40, cast 75) 50%: cast-object -2 [-3, +0] P(later)=0.01
+size 0.00-0.06 (n obj 40, cast 75) 90%: cast-object +0 [-2, +2] P(later)=0.25
+size 0.06-0.12 (n obj 59, cast 76) 50%: cast-object +1 [+0, +1] P(later)=0.69
+size 0.06-0.12 (n obj 59, cast 76) 90%: cast-object +2 [-1, +4] P(later)=0.80
+size 0.12-0.45 (n obj 108, cast 56) 50%: cast-object +1 [-1, +2] P(later)=0.47
+size 0.12-0.45 (n obj 108, cast 56) 90%: cast-object +2 [+1, +4] P(later)=0.99

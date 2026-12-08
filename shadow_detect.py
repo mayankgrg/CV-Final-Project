@@ -10,6 +10,8 @@ Writes:
 
 Inference follows SILT's own infer.py / configs/inference_config.yaml:
 resize to 512, whole image + 2x2 crops, combine, threshold 0.7.
+--no-crop skips the 2x2 crops (whole image only). On our SD images the crop pass mostly adds
+railings, window frames and texture fragments (18% of the mask; results/handcheck/diagnosis).
 SILT code lives in third_party/SILT (cloned from github.com/Cralence/SILT).
 """
 
@@ -74,11 +76,14 @@ def load_model(ckpt_path: str, device: str, trust: bool) -> Network:
 
 
 @torch.no_grad()
-def predict(net: Network, img: Image.Image, device: str) -> np.ndarray:
-    """Shadow probability map [H, W] in [0, 1] at the image's own size (SILT crop TTA)."""
+def predict(net: Network, img: Image.Image, device: str, crop: bool = True) -> np.ndarray:
+    """Shadow probability map [H, W] in [0, 1] at the image's own size (SILT crop TTA unless crop=False)."""
     w, h = img.size
     x = torch.from_numpy(np.asarray(img.convert("RGB").resize((RES, RES), Image.BILINEAR))).float() / 255
     x = x.permute(2, 0, 1)[None].to(device)                              # [1,3,512,512]
+    if not crop:
+        prob = F.interpolate(net(x), size=(h, w), mode="bilinear", align_corners=False)
+        return prob[0, 0].float().cpu().numpy()
 
     L = RES // CROP
     crops = [F.interpolate(x[:, :, i*L:(i+1)*L, j*L:(j+1)*L], size=RES, mode="bilinear", align_corners=False)
@@ -102,6 +107,7 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--save-probs", action="store_true")
     p.add_argument("--device", default=None)
+    p.add_argument("--no-crop", action="store_true", help="whole image only, no 2x2 crop pass")
     p.add_argument("--trust-checkpoint", action="store_true",
                    help="allow full unpickling (needed if the checkpoint stores config objects)")
     args = p.parse_args()
@@ -123,7 +129,7 @@ def main():
             mask = np.asarray(Image.open(mpath)) > 127       # resume: reuse finished mask
             done += 1
         else:
-            prob = predict(net, Image.open(f), device)
+            prob = predict(net, Image.open(f), device, crop=not args.no_crop)
             mask = prob > THRESH
             tmp = mpath.with_suffix(".tmp.png")
             Image.fromarray((mask * 255).astype(np.uint8)).save(tmp)

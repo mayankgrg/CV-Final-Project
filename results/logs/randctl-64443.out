@@ -1,0 +1,53 @@
+job 64443 on b-19-34 | restart count: 14 | labels: /scratch/mg8948/cv_project/pass1/labels_v2 | out: /scratch/mg8948/cv_project/results/probes_random_v3.csv
+NVIDIA A100-SXM4-40GB, 40960 MiB
+Loading weights:   0%|          | 0/196 [00:00<?, ?it/s]Loading weights:   1%|          | 2/196 [00:00<01:27,  2.21it/s]Loading weights:  54%|█████▍    | 106/196 [00:01<00:00, 143.76it/s]Loading weights:  85%|████████▌ | 167/196 [00:01<00:00, 178.76it/s]Loading weights: 100%|██████████| 196/196 [00:01<00:00, 145.45it/s]
+Could not reach the Hub (Cannot reach https://huggingface.co/api/models/CompVis/stable-diffusion-v1-4: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'CompVis/stable-diffusion-v1-4'.
+/scratch/mg8948/cv_project/miniforge3/lib/python3.14/site-packages/huggingface_hub/utils/_validators.py:205: UserWarning: The `local_dir_use_symlinks` argument is deprecated and ignored in `hf_hub_download`. Downloading to a local directory does not use symlinks anymore.
+  warnings.warn(
+Could not reach the Hub (Cannot reach https://huggingface.co/api/models/CompVis/stable-diffusion-v1-4: offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable.). Using cached commit hash for 'CompVis/stable-diffusion-v1-4'.
+There are modules in UNet2DConditionModel that should be kept in float32: []. Casting directly with `to()` can lead to inconsistent results; set `torch_dtype` in `from_pretrained()` instead to keep these modules in float32.
+weights=random device=cuda | 1000 images -> /scratch/mg8948/cv_project/pass2_random
+[50/1000] 69s
+[100/1000] 134s
+[150/1000] 201s
+[200/1000] 267s
+[250/1000] 331s
+[300/1000] 395s
+[350/1000] 458s
+[400/1000] 523s
+[450/1000] 588s
+[500/1000] 651s
+[550/1000] 716s
+[600/1000] 779s
+[650/1000] 844s
+[700/1000] 911s
+[750/1000] 976s
+[800/1000] 1041s
+[850/1000] 1106s
+[900/1000] 1171s
+[950/1000] 1238s
+[1000/1000] 1305s
+done
+1000 images | train 756 / test 244 (split by prompt) | labels ['shadow', 'cast', 'object', 'dark', 'dark_ns'] | res 128 | device cuda
+positive share (train): shadow=0.191, cast=0.095, object=0.147, dark=0.192, dark_ns=0.080
+position-prior AP: shadow=0.261, cast=0.166, object=0.351, dark=0.206, dark_ns=0.110
+enc1_l1  (320, 16, 16) 15 steps  201s
+enc1_l2  (320, 16, 16) 15 steps  63s
+enc2_l1  (640, 16, 16) 15 steps  75s
+enc2_l2  (640, 16, 16) 15 steps  73s
+enc3_l1  (1280, 16, 16) 15 steps  88s
+enc3_l2  (1280, 16, 16) 15 steps  87s
+mid      (1280, 8, 8) 15 steps  69s
+dec2_l1  (1280, 16, 16) 15 steps  88s
+dec2_l2  (1280, 16, 16) 15 steps  122s
+dec2_l3  (1280, 16, 16) 15 steps  198s
+dec3_l1  (640, 16, 16) 15 steps  78s
+dec3_l2  (640, 16, 16) 15 steps  73s
+dec3_l3  (640, 16, 16) 15 steps  73s
+dec4_l1  (320, 16, 16) 15 steps  60s
+dec4_l2  (320, 16, 16) 15 steps  64s
+dec4_l3  (320, 16, 16) 15 steps  62s
+latent   (4, 64, 64) 15 steps  52s
+done -> /scratch/mg8948/cv_project/results/probes_random_v3.csv
+probes complete (1275 rows) -> deleting temporary activations in /scratch/mg8948/cv_project/pass2_random
+done

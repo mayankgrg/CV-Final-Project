@@ -13,6 +13,9 @@ clear rate 39% -> 62%, keeps 56/63 clear images, no-shadow images 25% -> 9%.
 
 CSV columns: name, object_fraction, shadow_fraction, cast_score
 --save-cast writes the near-object shadow mask (255 = cast shadow) per image.
+--save-shadow writes the shadow mask with the object's own pixels removed. SILT marks dark object
+materials (black scooter, brown horse, wooden crate) as shadow: a median 25% of each raw mask lies on
+the object (results/handcheck/diagnosis). shadow_fraction in the CSV is then also measured off-object.
 """
 
 from __future__ import annotations
@@ -45,6 +48,8 @@ def main():
     p.add_argument("--object", required=True, help="object_detect.py output folder (has masks/)")
     p.add_argument("--out", required=True, help="CSV path")
     p.add_argument("--save-cast", default=None, help="folder for cast-shadow masks")
+    p.add_argument("--save-shadow", default=None,
+                   help="folder for shadow masks with object pixels removed (written to <dir>/masks)")
     p.add_argument("--keep-out", default=None, help="write stems that pass the filter (for generate.py --only-stems)")
     p.add_argument("--min-score", type=float, default=0.10)
     p.add_argument("--max-keep", type=int, default=None,
@@ -55,6 +60,8 @@ def main():
 
     if args.save_cast:
         Path(args.save_cast).mkdir(parents=True, exist_ok=True)
+    if args.save_shadow:
+        (Path(args.save_shadow) / "masks").mkdir(parents=True, exist_ok=True)
     rows = []
     for f in sorted((Path(args.shadow) / "masks").glob("*.png")):
         if f.name.endswith(".tmp.png"):          # leftover from an interrupted run
@@ -64,6 +71,9 @@ def main():
             continue
         sh = np.asarray(Image.open(f)) > 127
         ob = np.asarray(Image.open(of)) > 127
+        if args.save_shadow:
+            sh = sh & ~ob
+            Image.fromarray((sh * 255).astype(np.uint8)).save(Path(args.save_shadow) / "masks" / f.name)
         near, score = cast_shadow(sh, ob)
         if args.save_cast:
             Image.fromarray((near * 255).astype(np.uint8)).save(Path(args.save_cast) / f.name)

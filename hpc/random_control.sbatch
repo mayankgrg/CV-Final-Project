@@ -16,13 +16,16 @@
 # Both steps resume if the job is cut off: just resubmit.
 #
 #   sbatch hpc/random_control.sbatch
+#   LABELS=$BASE/pass1/labels_v2 TAG=_v3 sbatch hpc/random_control.sbatch   # fixed shadow labels -> probes_random_v3.csv
+# Use a new TAG for new labels: probe.py skips layers already in its output CSV.
 set -euo pipefail
 
 BASE=/scratch/$USER/cv_project
-L=$BASE/pass1/labels
+L=${LABELS:-$BASE/pass1/labels}
+TAG=${TAG:-}
 OUT=$BASE/pass2_random
-CSV=$BASE/results/probes_random.csv
-echo "job $SLURM_JOB_ID on $(hostname) | restart count: ${SLURM_RESTART_COUNT:-0}"
+CSV=$BASE/results/probes_random$TAG.csv
+echo "job $SLURM_JOB_ID on $(hostname) | restart count: ${SLURM_RESTART_COUNT:-0} | labels: $L | out: $CSV"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 source "$BASE/env.sh"
 export HF_HUB_OFFLINE=1

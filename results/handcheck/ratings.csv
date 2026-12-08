@@ -1,0 +1,51 @@
+id,stem,shadow,cast,object,notes
+1,00048_s1000048,p,p,g,deck plank gaps + railing as shadow; cast spills into railing shade
+2,00094_s1000094,g,g,g,
+3,00121_s121,p,g,g,black bike body counted as shadow
+4,00126_s126,p,p,g,cobblestone gaps as shadow; cast spills into gaps
+5,00133_s1000133,p,g,g,gnome body + scattered dirt patches
+6,00193_s193,p,w,g,"dark wall = shadow; yellow is the wall, not the dog's shadow"
+7,00196_s1000196,g,g,g,
+8,00206_s206,p,w,p,windows/wall as shadow; cast misses person's shadow; object mask runs into shadow
+9,00300_s300,p,w,g,whole pavement blue; yellow covers pavement around cat
+10,00349_s349,g,p,g,tree shadows real; cyclist shadow only partly yellow
+11,00360_s360,p,p,g,"tree canopy blue; cast misses long shadow to right, spills to path"
+12,00408_s1000408,p,p,g,sky/snow texture blue; cast half spill
+13,00434_s1000434,p,p,g,cast mixes mailbox shadow with tree shade
+14,00439_s439,p,p,g,treeline band blue; cast only under table
+15,00470_s1000470,p,p,g,foliage blue; cast spills into hedge
+16,00493_s493,p,w,g,dog's back blue; yellow is rooftop behind
+17,00497_s497,g,g,g,
+18,00539_s539,g,g,g,
+19,00565_s565,p,p,p,odd generated chair; cast spills to background
+20,00590_s1000590,w,w,w,no clear object or cast shadow
+21,00651_s651,p,g,g,black chair frame blue
+22,00658_s658,p,p,g,window frame/wall blue; cast spills onto wall
+23,00668_s1000668,p,g,g,trees/sky blue
+24,00694_s1000694,g,g,g,
+25,00699_s699,w,w,g,portrait; no cast shadow; background blue
+26,00728_s728,p,w,g,cat's back blue; yellow covers whole deck
+27,00765_s765,p,p,g,dark wall blue; cast spills onto wall
+28,00800_s800,p,g,g,background blue
+29,00828_s828,g,g,g,
+30,00851_s1000851,p,p,g,"wall + legs blue; cast part floor, part wall"
+31,00942_s1000942,p,p,p,roof/railing blue; cast fragments; object partial
+32,00961_s1000961,g,p,g,cast covers part of bike shadow + roof shade
+33,00994_s994,p,g,g,buildings/jeans blue
+34,01032_s1032,p,w,g,"trees blue; yellow is trees, truck shadow missed"
+35,01035_s1001035,p,p,g,foliage + deck gaps blue
+36,01066_s1001066,p,p,p,odd object; cast mixes in path shade
+37,01083_s1001083,p,p,g,cast spills onto wall shade
+38,01094_s1001094,p,p,g,pot body blue; blind stripes everywhere yellow
+39,01112_s1001112,g,g,g,
+40,01137_s1001137,p,w,g,horse body blue; no cast shadow on ground
+41,01144_s1001144,g,p,g,"cast clipped, shadow extends past band"
+42,01202_s1001202,p,p,g,cast spills to other tractors/wall
+43,01203_s1203,p,w,w,"object = moss patch, not gnome"
+44,01211_s1001211,p,w,g,whole scene blue; yellow everywhere
+45,01213_s1213,p,w,g,yellow = background shade
+46,01217_s1001217,g,g,g,
+47,01218_s1001218,g,w,g,long scooter shadow mostly outside band
+48,01226_s1226,p,p,g,tree shade mixed in
+49,01302_s1302,g,w,g,"yellow on shoe, misses shadow below foot"
+50,01305_s1001305,p,w,g,yellow = background hedge

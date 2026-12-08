@@ -1,0 +1,7 @@
+a,b,threshold,gap,gap_mean,gap_lo,gap_hi,p_gap_gt_0,p_gap_lt_0
+cast,object,0.5,0.0,0.24,-1.0,1.0,0.261,0.025
+cast,object,0.9,1.0,1.19,0.0,3.0,0.874,0.002
+shadow,object,0.5,0.0,-0.12,-1.0,0.0,0.000,0.118
+shadow,object,0.9,0.0,-0.15,-1.0,1.0,0.077,0.226
+cast,shadow,0.5,0.0,0.36,0.0,1.0,0.356,0.000
+cast,shadow,0.9,1.0,1.34,1.0,3.0,0.976,0.000
