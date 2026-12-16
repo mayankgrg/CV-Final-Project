@@ -3,10 +3,10 @@ Qualitative figure (task 4.3, like Paper 1 Fig. 1): what the trained probes "see
 next to what the pixels look like at that step.
 
     python qualitative.py --acts pass2/activations --images pass1/images \
-        --weights results/probes_v2_weights.pt --probes-csv results/probes.csv \
+        --weights results/probes_guided_weights.pt --probes-csv results/probes_guided.csv \
         --stems 00012_s12 00345_s1000345 --labels shadow cast object \
-        --masks shadow=pass1/labels/shadow cast=pass1/labels/cast object=pass1/labels/object \
-        --out results/figs/qualitative.png
+        --masks shadow=pass1/labels_v2/shadow cast=dataset_1000/pass1/labels_v2/cast_guided object=pass1/labels_v2/object \
+        --out results/figs_guided/qualitative.png
 
 For every image (a block of rows) and every chosen step (columns):
     row "pixels"    the noisy latent after that step, decoded by the VAE (what the image looks like then)

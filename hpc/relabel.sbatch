@@ -16,7 +16,7 @@
 # Old labels in pass1/labels and keep.txt are not touched (no --keep-out: the 1000 images stay the same).
 #
 #   sbatch hpc/relabel.sbatch
-#   then: LABELS=$BASE/pass1/labels_v2 TAG=_v3 sbatch hpc/probe.sbatch --per-image $BASE/results/per_image_v3
+#   then: CAST_DIR=$BASE/pass1/labels_v2/cast TAG=_v3 sbatch hpc/probe.sbatch --per-image $BASE/results/per_image_v3
 set -euo pipefail
 
 BASE=/scratch/$USER/cv_project

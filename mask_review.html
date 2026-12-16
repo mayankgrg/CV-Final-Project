@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cast shadow review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7f8;color:#18232f;font:15px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+main{max-width:1800px;margin:auto;padding:24px 3vw}
+header,nav,.row,.vote{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+header{justify-content:space-between;margin-bottom:20px}
+h1{font-size:26px;letter-spacing:-.8px;margin:0}
+h2{font-size:17px;margin:0}
+button,select,input,textarea{font:inherit;color:inherit;accent-color:#135cbb}
+button,select,textarea{background:white;border:1px solid #c7d0da;padding:8px 12px;border-radius:7px}
+button,select{cursor:pointer}
+button:hover{border-color:#135cbb}
+button[aria-pressed=true],.primary{background:#144d92;color:white;border-color:#144d92}
+button:disabled{opacity:.5;cursor:default}
+nav{border-block:1px solid #dbe0e7;padding:13px 0}
+#prompt{margin:16px 0;font-size:17px}
+#panels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+#panels.detail{grid-template-columns:repeat(4,minmax(0,1fr))}
+#panels.blind{grid-template-columns:repeat(3,minmax(0,1fr))}
+figure{margin:0}
+figcaption{font-weight:600;margin-bottom:7px}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:5px;cursor:zoom-in}
+#status,#save,.minor{font-size:14px;color:#526378}
+#status{min-height:24px;margin:12px 0}
+#rating{padding-top:16px;border-top:1px solid #dbe0e7}
+.vote{margin:12px 0}
+textarea{width:min(640px,100%);display:block;resize:vertical}
+label{display:inline-flex;align-items:center;gap:6px}
+#position{font-variant-numeric:tabular-nums}
+dialog{border:0;border-radius:10px;padding:14px;width:min(92vw,82vh)}
+dialog::backdrop{background:#101722bb}
+dialog canvas{cursor:zoom-out;margin-top:10px}
+#zoomHeader{justify-content:space-between}
+details{margin-top:18px;color:#43546a;max-width:900px}
+summary{cursor:pointer}
+@media(max-width:1320px){#panels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:940px){#panels,#panels.detail{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:610px){#panels,#panels.detail,#panels.blind{grid-template-columns:1fr}}
+</style>
+<main>
+<header><h1>Cast shadow review</h1><div class="row"><span id="progress"></span><button id="export">Export ratings CSV</button></div></header>
+<nav>
+<button id="previous" aria-label="Previous image">←</button>
+<span id="position"></span>
+<button class="primary" id="next" aria-label="Next image">Next →</button>
+<select id="jump" aria-label="Go to image"></select>
+<select id="filter" aria-label="Filter images">
+<option value="all">All images</option><option value="pending">Unrated</option>
+<option value="flag">Missing or weak match</option></select>
+<select id="mode" aria-label="Display">
+<option value="overlay">Overlay</option><option value="binary">Binary masks</option>
+<option value="objects">Object matching</option><option value="raw">Raw SSISv2 shadow</option></select>
+<label>Opacity <input id="opacity" type="range" min="0" max="100" value="60"></label>
+<label><input id="blind" type="checkbox">Original blind A/B</label>
+</nav>
+<p id="prompt"></p>
+<div id="panels"></div>
+<p id="status" aria-live="polite"></p>
+<section id="rating">
+<h2>Which mask best captures the main object’s cast shadow?</h2>
+<div class="vote" id="votes"></div>
+<textarea id="notes" rows="2" placeholder="Optional notes, e.g. clipped tip, unrelated shade, wrong object" aria-label="Review notes"></textarea>
+<span id="save" role="status"></span>
+</section>
+<details><summary>How to read this comparison</summary>
+<p>Check where the shadow touches the object, whether it reaches the tip, and whether the mask includes unrelated shade. SILT shows all detected shade outside the TRACER object for context.</p>
+<p><b>C · Guided union</b> is the cast target for the new probe run. It adds the single connected SILT region with the most pixels in common with SSISv2. Diagonally touching pixels count as connected. With no shared pixels, C keeps SSISv2 alone. <b>B · Full union</b> adds every SILT region. Both use the proximity baseline if SSISv2 fails. A large connected region can still contain unrelated shade.</p>
+<p>The four-way review and original blind A/B review keep separate votes and progress. Notes are shared. The CSV includes both votes and a fallback flag.</p>
+<p>SSISv2 predicts pairs. We select the pair whose object has the highest intersection over union (IoU) with TRACER and remove TRACER pixels from the paired shadow. The match score measures object agreement, not shadow accuracy. Scores below 0.50 are flagged for inspection. Missing pairs, zero overlap and empty results count as failures and appear as blank cast masks.</p>
+<p>Object matching shows the two object masks. Raw mode shows the selected pair’s shadow before object removal. Blind mode hides method names and swaps the two cast masks in a fixed, randomized order per image. CSV export reveals the assignment. Use the same browser and file location to retain ratings. Export regularly.</p>
+</details>
+<dialog id="zoom"><div class="row" id="zoomHeader"><b id="zoomTitle"></b><button id="close">Close</button></div><canvas width="512" height="512"></canvas></dialog>
+</main>
+<script>
+const data = /* PILOT_DATA */[];
+const $ = id => document.getElementById(id);
+const storageKey = 'cv-ssis50-v1-';
+const reviews = {};
+let storageOK = true;
+for (const item of data) {
+  try { reviews[item.stem] = JSON.parse(localStorage.getItem(storageKey + item.stem)) || {}; }
+  catch { storageOK = false; reviews[item.stem] = {}; }
+}
+let current = data[0], sequence = 0, loaded;
+function save() {
+  try { localStorage.setItem(storageKey + current.stem, JSON.stringify(reviews[current.stem])); }
+  catch { storageOK = false; }
+  $('save').textContent = storageOK ? 'Saved in this browser' : 'Storage unavailable. Export CSV before closing.';
+  progress();
+}
+function voteKey() {
+  return $('blind').checked ? 'vote' : 'fusionVote';
+}
+function progress() {
+  $('progress').textContent = data.filter(x=>reviews[x.stem][voteKey()]).length + ' of ' + data.length + ' rated';
+}
+function subset() {
+  if ($('filter').value === 'pending') return data.filter(x=>!reviews[x.stem][voteKey()]);
+  if ($('filter').value === 'flag') return data.filter(x=>x.status!=='matched'||x.iou<0.5);
+  return data;
+}
+function advance(direction) {
+  const list = subset();
+  const pos = list.indexOf(current);
+  if (!list.length) { $('filter').value='all'; show(current); return; }
+  if (pos < 0) {
+    const offset = data.indexOf(current);
+    const ordered = direction > 0 ? list : [...list].reverse();
+    show(ordered.find(x=>(data.indexOf(x)-offset)*direction>0) || ordered[0]);
+  } else show(list[(pos+direction+list.length)%list.length]);
+}
+function readImage(url) {
+  const img = new Image();
+  img.src=url;
+  return img.decode().then(()=>img);
+}
+function draw(canvas,key) {
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(loaded.image,0,0);
+  if (key==='image') return;
+  const base=ctx.getImageData(0,0,512,512);
+  ctx.drawImage(loaded[key],0,0);
+  if ($('mode').value==='binary') return;
+  const mask=ctx.getImageData(0,0,512,512).data;
+  const a=Number($('opacity').value)/100;
+  for (let i=0;i<mask.length;i+=4) {
+    if (mask[i]<128) continue;
+    base.data[i]*=1-a;
+    base.data[i+1]=base.data[i+1]*(1-a)+160*a;
+    base.data[i+2]=base.data[i+2]*(1-a)+255*a;
+  }
+  ctx.putImageData(base,0,0);
+}
+function panels() {
+  if (!loaded) return;
+  const blind=$('blind').checked, mode=$('mode').value;
+  const items=[['image','Original']];
+  if (blind) {
+    items.push([current.swap?'instance':'baseline','Mask A'],[current.swap?'baseline':'instance','Mask B']);
+  } else if (mode==='objects') {
+    items.push(['tracer','TRACER object'],['object','SSISv2 object'],['instance','SSISv2 cast shadow']);
+  } else {
+    items.push(['general','SILT · all shadows'],['baseline','Proximity baseline'],
+      mode==='raw'?['raw','SSISv2 · before cleanup']:['instance','SSISv2 cast']);
+    if (mode!=='raw') items.push(['component','C · Guided union'],['union','B · Full union']);
+  }
+  $('panels').replaceChildren();
+  $('panels').classList.toggle('blind',blind);
+  $('panels').classList.toggle('detail',!blind && ['objects','raw'].includes(mode));
+  for (const [key,label] of items) {
+    const figure=document.createElement('figure'), caption=document.createElement('figcaption');
+    caption.textContent=label;
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=512;
+    canvas.setAttribute('aria-label',label);
+    draw(canvas,key);
+    canvas.onclick=()=>{
+      $('zoomTitle').textContent=label;
+      $('zoom').querySelector('canvas').getContext('2d').drawImage(canvas,0,0);
+      $('zoom').showModal();
+    };
+    figure.append(caption,canvas);
+    $('panels').append(figure);
+  }
+  $('status').textContent=blind?'A/B order varies by image. Click any image to enlarge.':
+    'SSISv2 pairs: '+current.pairs+'   ·   Object IoU: '+current.iou.toFixed(2)+'   ·   '+
+    (current.status==='matched' && current.iou<.5?'Weak object match':current.status)+
+    (current.fallback?' · C and B use the proximity baseline (fallback)':'')+'   ·   Click any image to enlarge';
+}
+function votes() {
+  const blind=$('blind').checked;
+  const options=blind
+    ? [[current.swap?'instance':'baseline','Mask A'],[current.swap?'baseline':'instance','Mask B']]
+    : [['baseline','Proximity baseline'],['instance','SSISv2'],['component','C · Guided union'],['union','B · Full union']];
+  options.push(['tie','Tie'],['neither',blind?'Neither usable':'None usable'],['absent','No visible shadow'],['unclear','Unclear'],['','Clear rating']);
+  $('votes').replaceChildren();
+  for (const [value,label] of options) {
+    const button=document.createElement('button');
+    button.textContent=label;
+    button.setAttribute('aria-pressed',String(Boolean(value)&&reviews[current.stem][voteKey()]===value));
+    button.disabled=!blind && current.fallback && ['component','union'].includes(value);
+    button.onclick=()=>{
+      reviews[current.stem][voteKey()]=value;
+      if (blind) reviews[current.stem].blind=true;
+      save(); votes(); navigation();
+    };
+    $('votes').append(button);
+  }
+  $('rating').hidden=['objects','raw'].includes($('mode').value);
+}
+function navigation() {
+  const list=subset();
+  $('jump').replaceChildren(...list.map(row=>new Option(row.stem,row.stem)));
+  $('jump').value=current.stem;
+  $('position').textContent=(data.indexOf(current)+1)+' / '+data.length;
+  if ($('filter').value!=='all') $('position').textContent+=' · '+list.length+' in filter';
+}
+async function show(item) {
+  const token=++sequence;
+  current=item;
+  loaded=null;
+  $('panels').replaceChildren();
+  $('status').textContent='Loading…';
+  $('notes').value=reviews[item.stem].notes||'';
+  $('save').textContent=storageOK?'':'Storage unavailable. Export CSV before closing.';
+  $('prompt').textContent=item.prompt;
+  navigation(); progress(); votes();
+  const names=['image','general','baseline','instance','object','tracer','raw','component','union'];
+  try {
+    const images=await Promise.all(names.map(async key=>[key,await readImage(item[key])]));
+    if (sequence!==token) return;
+    loaded=Object.fromEntries(images);
+    panels();
+  } catch { if (sequence===token) $('status').textContent='Could not decode this image.'; }
+}
+$('next').onclick=()=>advance(1);
+$('previous').onclick=()=>advance(-1);
+$('jump').onchange=()=>show(data.find(x=>x.stem===$('jump').value));
+$('filter').onchange=()=>{
+  const list=subset();
+  if (!list.length) { $('filter').value='all'; show(current); return; }
+  show(list[0]);
+};
+$('opacity').oninput=panels;
+$('mode').onchange=()=>{panels();votes();};
+$('blind').onchange=()=>{
+  for (const opt of [...$('mode').options].slice(2)) opt.disabled=$('blind').checked;
+  $('filter').options[2].disabled=$('blind').checked;
+  $('mode').value='overlay';
+  $('filter').value='all';
+  navigation();panels();votes();progress();
+};
+$('notes').oninput=()=>{reviews[current.stem].notes=$('notes').value;save();};
+$('close').onclick=()=>$('zoom').close();
+$('zoom').querySelector('canvas').onclick=$('close').onclick;
+document.addEventListener('keydown',e=>{
+  if ($('zoom').open || ['TEXTAREA','INPUT','SELECT'].includes(e.target.tagName)) return;
+  if (e.key==='ArrowLeft') advance(-1);
+  if (e.key==='ArrowRight') advance(1);
+});
+$('export').onclick=()=>{
+  const rows=[['stem','prompt','status','pairs','object_iou','mask_A','preference','blind_at_rating','notes','fusion_preference','fallback']];
+  for (const x of data) {
+    const r=reviews[x.stem];
+    rows.push([x.stem,x.prompt,x.status,x.pairs,x.iou,x.swap?'instance':'baseline',r.vote||'',r.blind??'',r.notes||'',r.fusionVote||'',x.fallback]);
+  }
+  const escapeCell=value=>{
+    const s=String(value);
+    return '"'+(/^[=+@-]/.test(s)?"'":"")+s.replaceAll('"','""')+'"';
+  };
+  const csv=rows.map(row=>row.map(escapeCell).join(',')).join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='shadow-review.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+show(current);
+</script>
+</html>

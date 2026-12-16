@@ -2,9 +2,9 @@
 Linear probes on Stable Diffusion activations, one per (layer, denoising step)  — Paper 1 style.
 
     python probe.py --acts pass2/activations \
-        --label shadow=pass1/labels/shadow cast=pass1/labels/cast object=pass1/labels/object \
-                dark=pass1/labels/dark dark_ns=pass1/labels/dark_nonshadow \
-        --out results/probes.csv
+        --label shadow=pass1/labels_v2/shadow cast=dataset_1000/pass1/labels_v2/cast_guided object=pass1/labels_v2/object \
+                dark=pass1/labels_v2/dark dark_ns=pass1/labels_v2/dark_nonshadow \
+        --out results/probes_guided.csv
 
 For every layer (16 self-attention layers + "latent", the noisy 4-channel latent itself) and
 every saved step, a 1x1 linear map (C -> one logit per label) is fit on the activation map.

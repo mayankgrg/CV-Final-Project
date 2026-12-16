@@ -20,3 +20,14 @@ __pycache__/
 
 # third-party code is re-cloned by setup_third_party.sh
 third_party/
+
+# Share only the guided labels, their provenance and the offline pilot viewer.
+/dataset_1000/*
+!/dataset_1000/pass1/
+/dataset_1000/pass1/*
+!/dataset_1000/pass1/labels_v2/
+/dataset_1000/pass1/labels_v2/*
+!/dataset_1000/pass1/labels_v2/cast_guided/
+!/dataset_1000/pass1/labels_v2/cast_guided.csv
+/results/ssis_pilot/*
+!/results/ssis_pilot/review.html
