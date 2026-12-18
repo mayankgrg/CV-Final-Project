@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset=utf-8><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1920px;height:1080px;background:#F7F6F2;font-family:Helvetica,Arial,sans-serif;color:#1B2430;position:relative;overflow:hidden}
+h1{position:absolute;left:100px;top:72px;font-size:68px;font-weight:700;letter-spacing:-0.5px}
+.sub{position:absolute;left:104px;top:170px;font-size:34px;color:#4A5568}
+.ax{font-size:22px;fill:#6B7280}.axl{font-size:24px;fill:#4A5568}
+.lab{font-size:27px;font-weight:700}.lab2{font-size:24px;fill:#6B7280}
+.note{font-size:26px;font-weight:700;fill:#2F5D9E}
+.val{font-size:30px;font-weight:700;fill:#1B2430}.val2{font-size:26px;font-weight:700;fill:#5E6F88}
+.card{position:absolute;left:1290px;width:540px;border-left:6px solid #2F5D9E;padding:6px 0 6px 26px}
+.big{font-size:58px;font-weight:700;color:#2F5D9E;line-height:1.05}
+.big span{color:#8A96A8;font-size:44px}
+.cap{font-size:25px;color:#3B4552;margin-top:8px;line-height:1.3}
+.rule{position:absolute;left:100px;right:100px;top:905px;border-top:2px solid #E2E0DA}
+.ns{position:absolute;top:940px;font-size:29px;line-height:1.3}
+.nsh{left:100px;font-weight:700;font-size:40px;top:942px}
+.foot{position:absolute;left:104px;top:860px;font-size:21px;color:#6B7280}
+</style></head><body>
+<h1>How we read the denoising steps</h1>
+<div class=sub>A linear probe predicts the final shadow mask from one layer at one step</div>
+<div style="position:absolute;left:104px;top:270px;width:600px"><div style="margin-bottom:38px"><div style="font-size:40px;font-weight:700">Generate</div><div style="font-size:28px;color:#3B4552;margin-top:6px;line-height:1.3">1,000 images, Stable Diffusion v1.4<br>15 denoising steps, never saying &ldquo;shadow&rdquo;</div></div><div style="margin-bottom:38px"><div style="font-size:40px;font-weight:700">Detect</div><div style="font-size:28px;color:#3B4552;margin-top:6px;line-height:1.3">Shadow (SILT) and object (TRACER)<br>masks on each final image</div></div><div style="margin-bottom:38px"><div style="font-size:40px;font-weight:700">Train</div><div style="font-size:28px;color:#3B4552;margin-top:6px;line-height:1.3">240 linear probes: 16 layers &times; 15 steps<br>756 training images</div></div><div style="margin-bottom:38px"><div style="font-size:40px;font-weight:700">Evaluate</div><div style="font-size:28px;color:#3B4552;margin-top:6px;line-height:1.3">244 held-out images, average precision</div></div></div>
+<img src="strip.png" style="position:absolute;left:760px;top:262px;width:1080px">
+<div class=foot style="top:960px;font-size:23px;width:640px;line-height:1.35">Probing method from Chen et al., <i>Beyond Surface Statistics</i> (2023), adapted for shadows.</div>
+</body></html>

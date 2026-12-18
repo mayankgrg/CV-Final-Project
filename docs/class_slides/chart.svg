@@ -1,0 +1,18 @@
+<svg viewBox="0 0 1190 640" width="1190" height="640"><line x1="110" x2="922" y1="498" y2="498" stroke="#E2E0DA" stroke-width="1.5"/><text x="96" y="504" text-anchor="end" class="ax">0.2</text><line x1="110" x2="922" y1="372" y2="372" stroke="#E2E0DA" stroke-width="1.5"/><text x="96" y="380" text-anchor="end" class="ax">0.4</text><line x1="110" x2="922" y1="248" y2="248" stroke="#E2E0DA" stroke-width="1.5"/><text x="96" y="254" text-anchor="end" class="ax">0.6</text><line x1="110" x2="922" y1="122" y2="122" stroke="#E2E0DA" stroke-width="1.5"/><text x="96" y="130" text-anchor="end" class="ax">0.8</text><text x="110" y="592" text-anchor="middle" class="ax">0</text><text x="226" y="592" text-anchor="middle" class="ax">2</text><text x="342" y="592" text-anchor="middle" class="ax">4</text><text x="458" y="592" text-anchor="middle" class="ax">6</text><text x="574" y="592" text-anchor="middle" class="ax">8</text><text x="690" y="592" text-anchor="middle" class="ax">10</text><text x="806" y="592" text-anchor="middle" class="ax">12</text><text x="922" y="592" text-anchor="middle" class="ax">14</text>
+<text x="516" y="632" text-anchor="middle" class="axl">Denoising step (0 = pure noise, 14 = last)</text>
+
+<line x1="400" x2="400" y1="50" y2="560" stroke="#2F5D9E" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="412" y="78" class="note">Step 5: 90% formed</text>
+<line x1="110" x2="922" y1="459" y2="459" stroke="#8A8F98" stroke-width="2.5" stroke-dasharray="10 7"/>
+<line x1="110" x2="922" y1="506" y2="506" stroke="#B9BCC2" stroke-width="2.5" stroke-dasharray="3 6"/>
+<polyline points="110,432 168,419 226,401 284,374 342,359 400,344 458,335 516,328 574,323 632,319 690,312 748,311 806,312 864,308 922,308" fill="none" stroke="#9AAAC2" stroke-width="4"/>
+<polyline points="110,323 168,283 226,243 284,204 342,176 400,159 458,146 516,142 574,138 632,137 690,136 748,137 806,139 864,141 922,138" fill="none" stroke="#2F5D9E" stroke-width="5"/><circle cx="110" cy="323" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="168" cy="283" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="226" cy="243" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="284" cy="204" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="342" cy="176" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="400" cy="159" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="458" cy="146" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="516" cy="142" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="574" cy="138" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="632" cy="137" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="690" cy="136" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="748" cy="137" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="806" cy="139" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="864" cy="141" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="922" cy="138" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/>
+<text x="936" y="146" class="lab" fill="#2F5D9E">Trained U-Net</text>
+<text x="936" y="316" class="lab" fill="#5E6F88">Random U-Net</text>
+<text x="936" y="461" class="lab2">Position only</text>
+<text x="936" y="522" class="lab2">Chance</text>
+<text x="122" y="361" class="val">0.48</text>
+<text x="122" y="416" class="val2">0.30</text>
+<text x="912" y="120" text-anchor="end" class="val">0.78</text>
+<text x="912" y="292" text-anchor="end" class="val2">0.50</text>
+<text x="20" y="36" class="axl">Shadow AP (best layer)</text></svg>

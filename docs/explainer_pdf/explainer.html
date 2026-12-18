@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>When Does Stable Diffusion Plan Its Shadows? Project Explainer</title>
+<style>
+@page { size: Letter; margin: 0.6in 0.7in; }
+body { font-family: Georgia, 'Times New Roman', serif; font-size: 10.2pt; line-height: 1.35; color: #1c2333; }
+h1 { font-family: Helvetica, Arial, sans-serif; font-size: 22pt; margin: 0 0 4pt; color: #14213D; }
+h2 { font-family: Helvetica, Arial, sans-serif; font-size: 14pt; color: #14213D; margin: 14pt 0 5pt; border-bottom: 1.5pt solid #B85A0E; padding-bottom: 2pt; break-after: avoid; }
+h3 { font-family: Helvetica, Arial, sans-serif; font-size: 11.5pt; color: #14213D; margin: 12pt 0 4pt; break-after: avoid; }
+p { margin: 0 0 7pt; }
+.sub { font-family: Helvetica, Arial, sans-serif; color: #4A5568; font-size: 10.5pt; margin-bottom: 12pt; }
+figure { margin: 8pt 0 10pt; break-inside: avoid; }
+figure img { display:block; margin:0 auto; max-width: 100%; max-height: 2.5in; object-fit: contain; border: 0.5pt solid #ccc; }
+figcaption { font-family: Helvetica, Arial, sans-serif; font-size: 9pt; color: #4A5568; margin-top: 3pt; }
+table { border-collapse: collapse; width: 100%; font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; margin: 6pt 0 10pt; break-inside: avoid; }
+th, td { border-bottom: 0.5pt solid #ccc; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+th { background: #eef1f6; }
+.box { background: #FBF1E7; border-left: 3pt solid #B85A0E; padding: 6pt 10pt; margin: 8pt 0; break-inside: avoid; }
+.box p:last-child { margin-bottom: 0; }
+ul, ol { margin: 0 0 7pt; padding-left: 18pt; }
+li { margin-bottom: 3pt; }
+.small { font-size: 9.5pt; color: #4A5568; }
+.pb { break-before: page; }
+</style></head><body>
+
+<h1>When Does Stable Diffusion Plan Its Shadows?</h1>
+<p class="sub">Project explainer for the team · NYU Computer Vision final project · December 2026<br>
+Everything done so far, in plain language, with the numbers you need for the talk and the questions.</p>
+
+<div class="box"><p><b>The whole project in three sentences.</b> We generated 1,000 images of objects in sunlight with Stable Diffusion v1.4 and recorded what happens inside the network at each of its 15 denoising steps. For every layer and step we trained a tiny linear “probe” to find the shadow using only those internal features. The shadow can already be read out at the very first step, while the image is still pure noise; it is held best in the middle of the decoder; and it is more than “dark pixels here”.</p></div>
+
+<h2>1. The question and why it matters</h2>
+<p>A diffusion model like Stable Diffusion starts from random noise and removes a bit of it at each step until a clean image remains. We use 15 steps: step 0 is pure noise and step 14 is the finished picture. A natural question is <b>when the model decides what goes where</b>. Does it settle the layout early and only add detail later, or does everything appear at the end?</p>
+<p>Shadows are a useful test case. To draw a correct shadow, the model needs the object’s shape, the direction of the light, and the ground the shadow falls on. If the shadow is planned early, the model is reasoning about the scene, not just painting dark texture at the end. It also matters in practice: editing and relighting methods need to know at which step to intervene.</p>
+<p>We asked three concrete questions:</p>
+<ol>
+<li><b>When?</b> At which denoising step can the shadow’s location be read from the network?</li>
+<li><b>Where?</b> In which of the 16 self-attention layers of the U-Net is it strongest?</li>
+<li><b>What?</b> Is it really “shadow”, or just “a dark area here”?</li>
+</ol>
+
+<h2>2. Background you need</h2>
+<h3>The U-Net and its layers</h3>
+<p>Inside Stable Diffusion, the network that removes noise is a U-Net. It has an <b>encoder</b> that shrinks the image into a compact summary (layers enc1–enc3), a <b>middle block</b> (mid), and a <b>decoder</b> that builds it back up (dec2–dec4). Each block contains self-attention layers, where every position in the image looks at every other position. We read the output of all 16 of these layers, named like <i>dec3_l2</i> (decoder block 3, layer 2).</p>
+<h3>What a linear probe is</h3>
+<p>A probe is a small model trained to answer a question from a network’s internal features. Ours is <b>linear</b>: a 1×1 convolution, which is just a weighted sum of the feature channels at each position. We keep it deliberately weak. If even a linear model can find the shadow, the information is stated plainly in the features; a large probe might instead learn to find shadows by itself. One probe is trained per layer and per step: 16 layers (plus the noisy image itself) × 15 steps × 5 labels.</p>
+<h3>Pseudo-labels</h3>
+<p>Generated images have no human annotations, so we labeled them automatically on the final image:</p>
+<ul>
+<li><b>Shadow mask</b> from SILT, a published shadow detector, with object pixels removed.</li>
+<li><b>Object mask</b> from TRACER, a salient-object detector.</li>
+<li><b>Cast shadow</b>: the part of the shadow next to the object (within a distance set by the object’s size).</li>
+<li><b>Dark pixels</b>: the darkest pixels in the image, with the same area as the shadow, as a control. <b>Dark, not shadow</b>: dark pixels that are not shadow.</li>
+</ul>
+
+<h2>3. What we did, step by step</h2>
+<table>
+<tr><th style="width:22%">Step</th><th>What happened</th></tr>
+<tr><td>Prompts</td><td>Templates combining object × scene × lighting (e.g. a wooden crate on a concrete floor in direct sun). The word “shadow” is never used, so the model is not told to draw one.</td></tr>
+<tr><td>Generation</td><td>SD v1.4, LMS sampler, 15 steps, with our own sampling loop so we could save features. 2,640 images (2 seeds per prompt), then the 1,000 with the clearest cast shadows were kept.</td></tr>
+<tr><td>Features</td><td>At every step, the 16 self-attention outputs, average-pooled to 16×16 (mid: 8×8). About 95 MB per image, 84 GB total, on the NYU HPC cluster (A100 GPU).</td></tr>
+<tr><td>Labels</td><td>SILT shadow and TRACER object masks on the final images; cast-shadow and darkness masks derived from them.</td></tr>
+<tr><td>Split</td><td>756 training images, 244 test images, split <b>by prompt</b> so test prompts never appear in training.</td></tr>
+<tr><td>Probes</td><td>One linear probe per (layer, step, label), trained with a weighted loss because shadows are rare. Scored on the test images.</td></tr>
+<tr><td>Controls</td><td>The same probes on a U-Net with <b>random weights</b>; a probe on the noisy image itself; a “position-only” guess (the average training mask); the darkness masks.</td></tr>
+</table>
+
+<h2>4. How we measure: AP, and why not accuracy</h2>
+<p>Shadows cover only about 19% of the pixels (cast shadow about 10%, object about 15%). A model that says “no shadow anywhere” would be about 81% accurate and completely useless. This is the <b>class imbalance</b> problem, so accuracy is the wrong measure.</p>
+<p>We use <b>average precision (AP)</b>. The probe gives every pixel a score; AP measures how well shadow pixels are ranked above non-shadow pixels, without picking a threshold. A blind guess scores AP equal to the share of shadow pixels (0.19 for shadow); a perfect probe scores 1.0. We also report Dice and IoU (overlap after thresholding), which tell the same story: for shadow at the best layer, AP 0.48 / Dice 0.44 / IoU 0.30 at step 0, and AP 0.78 / Dice 0.60 / IoU 0.45 at step 14.</p>
+<p><b>Baselines</b> tell us what a number means:</p>
+<ul>
+<li><b>Blind guess</b> = 0.19 for shadow.</li>
+<li><b>Position-only guess</b> = 0.26: shadows tend to sit in the lower middle of the frame, and this guess knows only that.</li>
+<li><b>Random-weights U-Net</b>: the same architecture and the same noisy input, but untrained. It shows how much comes from the input itself (e.g. darkness already visible in the noisy image) rather than from what the model learned.</li>
+</ul>
+<p><b>How a layer is picked:</b> for each label and step we report the layer with the highest test AP. The top layers are within 0.01–0.03 of each other, so we speak of a region (“dec2/dec3”) rather than one winning layer.</p>
+
+<h2>5. Results</h2>
+<h3>5.1 One example: the crate</h3>
+<figure><img src="img/story_good.png" alt="Crate example">
+<figcaption>Figure 1. Left to right: the image at step 0 (pure noise), the shadow probe’s guess from step-0 features, the finished image, and the shadow label. The probe already marks the area where the shadow ends up.</figcaption></figure>
+
+<h3>5.2 When: from the very first step</h3>
+<figure><img src="img/simple_2_over_time.png" alt="Shadow AP over steps">
+<figcaption>Figure 2. Shadow AP at the best layer for each step. Blue: trained model. Orange: random-weights model. Dashed and dotted lines: position-only and blind guesses.</figcaption></figure>
+<p>At step 0 the shadow probe reaches <b>AP 0.48</b>, far above the blind guess (0.19) and the position-only guess (0.26). It climbs quickly to 0.71 by step 4 and settles at <b>0.78</b> at step 14. Shadow reaches 50% of its final AP at about step 1 and 90% at step 5. In plain words: most of the shadow plan is in place in the first third of sampling.</p>
+
+<table>
+<tr><th>Label</th><th>AP step 0</th><th>AP step 4</th><th>AP step 14</th><th>Best layer (step 14)</th></tr>
+<tr><td>Object</td><td>0.64</td><td>0.87</td><td>0.92</td><td>dec2_l1</td></tr>
+<tr><td>Shadow</td><td>0.48</td><td>0.71</td><td>0.78</td><td>dec2_l1</td></tr>
+<tr><td>Cast shadow (near object)</td><td>0.33</td><td>0.55</td><td>0.63</td><td>dec2_l1</td></tr>
+<tr><td>Dark pixels (control)</td><td>0.47</td><td>0.65</td><td>0.70</td><td>dec3_l3</td></tr>
+<tr><td>Dark, not shadow (control)</td><td>0.27</td><td>0.42</td><td>0.47</td><td>dec2_l3</td></tr>
+</table>
+
+<h3>5.3 Where: the middle of the decoder</h3>
+<figure><img src="img/heatmap_ap.png" alt="Layer by step heatmaps">
+<figcaption>Figure 3. Probe AP for every layer (rows) and step (columns), one panel per label. Darker = higher AP; the box marks the best cell. The decoder rows (dec2, dec3) are darkest; the middle block (mid) and the noisy latent are weakest.</figcaption></figure>
+<p>The decoder blocks dec2 and dec3 hold the shadow best at every step. The middle block, which is the smallest (8×8), is weakest. The noisy image itself (“latent”) carries much less shadow information than the network’s layers, especially early: the network knows where the shadow goes before the pixels show it.</p>
+
+<h3>5.4 What: more than darkness</h3>
+<figure><img src="img/simple_3_final_scores.png" alt="Final scores per label">
+<figcaption>Figure 4. Best-layer AP at step 14 for each label: trained model, random-weights model and position-only guess. The white number at the bottom of each blue bar is the gain from training.</figcaption></figure>
+<p>A fair objection is that the probe might simply find dark areas, since shadows are dark. Raw AP cannot settle this: dark pixels score 0.47 at step 0, almost the same as shadow’s 0.48. The random-weights model is the key control. It sees exactly the same noisy input, so it picks up any darkness that is simply visible in the input. At step 14, training adds <b>+0.27 AP for shadow</b> but only <b>+0.11 for dark pixels</b> (and +0.33 for cast shadow, +0.56 for the object). Dark pixels that are <i>not</i> shadow are hard to decode at all (0.47 at the end). So the learned part of the signal is specific to shadows and objects, not darkness.</p>
+
+<h3>5.5 Object and cast-shadow timing</h3>
+<p>We originally saw cast shadows reach 90% of their final AP about one step after objects, which would suggest “object first, then shadow”. When we restricted the test to the 11 images whose cast mask both of us rated Good, the gap became −1 step with an interval of [−2, +1]. With clean labels there is no reliable lag, so <b>we dropped the lag claim</b>: objects and cast shadows emerge at about the same time.</p>
+
+<h2>6. Checking the result</h2>
+<h3>6.1 Is the average hiding failures?</h3>
+<figure><img src="img/evidence_all.png" alt="Per-image AP vs chance">
+<figcaption>Figure 5. Each dot is one of the 244 test images: probe AP (y) against that image’s chance AP (x). Above the diagonal = better than a blind guess. Left: step 0. Right: step 14.</figcaption></figure>
+<ul>
+<li>At step 0, <b>98%</b> of test images beat chance (median AP 0.52 vs 0.15). At steps 4 and 14, <b>100%</b> do.</li>
+<li><b>Wrong-answer-key test:</b> scoring the crate’s prediction against a different image’s mask drops its AP from 0.91 to 0.08 or 0.15. The probe follows each image’s own shadow, not a generic “shadow-ish” region.</li>
+<li>Per-image AP at step 0 and step 14 are correlated (Spearman ρ = 0.61): images that are easy early stay easy.</li>
+</ul>
+
+<h3>6.2 Why some images score lower</h3>
+<table>
+<tr><th>Property of the shadow mask</th><th>Spearman ρ with AP (step 14)</th></tr>
+<tr><td>Thinness (how stretched and narrow it is)</td><td>−0.71</td></tr>
+<tr><td>Share of the shadow in its largest piece</td><td>+0.53</td></tr>
+<tr><td>Number of separate pieces</td><td>−0.47</td></tr>
+<tr><td>Shadow’s share of the image</td><td>+0.21</td></tr>
+<tr><td>Object size</td><td>0.01 (no effect)</td></tr>
+</table>
+<p>Compact shadows have a median AP of 0.92; thin ones 0.64. The crate’s shadow is 96% one piece (AP 0.93); the barrel’s is broken up, with only 38% in its largest piece (AP 0.42). A likely reason is that features were pooled to 16×16 before probing, which blurs thin shapes.</p>
+
+<h3>6.3 Human check of the labels</h3>
+<p>Because our labels come from detectors, the two of us rated 50 random test images on one shared page, each mask Good, Okay or Poor.</p>
+<table>
+<tr><th>Mask</th><th>Good</th><th>Okay</th><th>Poor</th><th>Usable (Good + Okay)</th></tr>
+<tr><td>Shadow</td><td>63%</td><td>33%</td><td>5%</td><td>95%</td></tr>
+<tr><td>Cast shadow</td><td>28%</td><td>49%</td><td>23%</td><td>77%</td></tr>
+</table>
+<p><b>Agreement between us.</b> Shadow: 70% raw agreement, Cohen’s κ 0.18, Gwet’s AC1 0.63; we agreed on usable-vs-poor 98% of the time. Cast: 72% raw agreement, κ 0.55, weighted κ 0.62, AC1 0.59. Kappa looks low for shadow because almost every mask was rated Good: when one answer dominates, chance agreement is already high and κ is pushed down (the <i>prevalence paradox</i>). AC1 is designed for that case, which is why we report both.</p>
+<p><b>Better labels, higher scores.</b> On images with Good masks the probe scores higher: shadow 0.80 vs 0.72, cast 0.81 vs 0.57 at step 14. Label noise lowers our numbers, so the AP we report is <b>conservative</b>.</p>
+<p><b>An LLM as a third rater.</b> A separate AI model rated the same 50 images blind. It was much stricter (shadow Good 19 of 50, against 32–38 for us) and agreed with us only weakly (shadow κ 0.07–0.13, cast κ 0.36–0.40). We did not use it as ground truth.</p>
+
+<h3>6.4 What the problems were</h3>
+<figure><img style="max-height:2.3in" src="img/issues_top3.png" alt="Examples of label problems">
+<figcaption>Figure 6. Examples of the most common label problems from our notes.</figcaption></figure>
+<table>
+<tr><th>Problem from our notes</th><th>Images</th></tr>
+<tr><td>Cast mask includes background shade (building, wall)</td><td>24</td></tr>
+<tr><td>Cast mask covers only part of the shadow</td><td>9</td></tr>
+<tr><td>Shadow mask marks dark things that are not shadow</td><td>8</td></tr>
+<tr><td>Shadow mask misses real shadows</td><td>7</td></tr>
+<tr><td>Bad or hard-to-judge image</td><td>6</td></tr>
+<tr><td>No cast shadow, but the mask is not empty / unclear main object</td><td>3 / 3</td></tr>
+</table>
+<p>Cast AP was the same on images with and without background spill (0.60 vs 0.60), so the spill does not drive the result.</p>
+
+<h2>7. Things we tried that did not work</h2>
+<h3>7.1 SSIS: a model that pairs each object with its shadow</h3>
+<p>The best fix for cast masks would be a model trained to match each object with its own shadow (SSIS / SSISv2). Its code is from 2021 and depends on custom GPU operators in the AdelaiDet library. In Colab, detectron2 installed, but those operators would not compile on current PyTorch. After about an hour of setup we stopped and listed it as future work.</p>
+<h3>7.2 A light-direction rule for cast shadows</h3>
+<p>We wrote a simple rule instead: keep only shadow pieces that touch the bottom of the object, estimate the direction the shadow points, keep pixels within ±70° of that direction and within 3√(object area), and drop shade above the object’s middle. On the 50 images the average cast mask shrank from 9.8% to 6.0% of the image.</p>
+<p>We tested it with a <b>blind A/B comparison</b>: old and new masks side by side in random order, rater not told which is which.</p>
+<table>
+<tr><th>Result (1 rater, 50 images)</th><th>New better</th><th>Same</th><th>Old better</th></tr>
+<tr><td>All images</td><td>25</td><td>11</td><td>14</td></tr>
+<tr><td>Old mask rated Okay (mostly background spill)</td><td>14</td><td>4</td><td>1</td></tr>
+<tr><td>Old mask rated Poor</td><td>6</td><td>1</td><td>3</td></tr>
+<tr><td>Old mask rated Good</td><td>4</td><td>5</td><td>9</td></tr>
+</table>
+<p>Overall the new rule wins more often, but a sign test gives p = 0.11, so it is not significantly better. It fixes masks that spilled into background shade and hurts masks that were already good. <b>We kept the original masks.</b> A hybrid (use the new rule only where the old mask spills) might work, but it would need testing on fresh images to be fair.</p>
+<p>An earlier attempt (keep shadow touching the object, out to 1.5√area) had also tied in a blind A/B (11 better, 11 worse, 42 same).</p>
+
+<h2>8. Limitations</h2>
+<ul>
+<li><b>Noisy labels.</b> Masks come from detectors, especially cast shadows (23% Poor). The human check shows this lowers, not inflates, our scores.</li>
+<li><b>Layer chosen on the test set.</b> Slightly optimistic, though the top layers are within 0.01–0.03.</li>
+<li><b>Pooling.</b> Every layer was pooled to 16×16 (natively dec3 is 32×32 and dec4 64×64), and layers have different channel counts (1280 / 640 / 320). This handicaps high-resolution layers and thin shadows, so “dec2/dec3 is best” is partly a statement about 16×16 features.</li>
+<li><b>Readable is not the same as used.</b> A probe shows the information is present; it does not prove the model uses it to draw the shadow. That needs an intervention.</li>
+<li><b>Scope.</b> One model (SD v1.4), one sampler, 15 steps, generated images of simple scenes.</li>
+</ul>
+
+<h2>9. Takeaways and next steps</h2>
+<div class="box">
+<p><b>When:</b> the shadow is readable from the very first step (AP 0.48 vs 0.26 for position alone) and 90% formed by step 5.</p>
+<p><b>Where:</b> the middle of the decoder (dec2–dec3).</p>
+<p><b>What:</b> more than darkness. Training adds +0.27 AP for shadow vs +0.11 for dark pixels.</p>
+<p><b>Timing:</b> objects and their cast shadows emerge at about the same time.</p>
+</div>
+<p><b>Next:</b> (1) an intervention experiment: change the dec2–3 features and see if the shadow moves; (2) better cast-shadow labels, e.g. a working object–shadow pairing model; (3) the final report and code, due December 22.</p>
+
+<h2>10. Questions you might get</h2>
+<p><b>“Isn’t the probe just finding dark pixels?”</b> Raw AP alone can’t tell, since dark pixels score nearly the same. But a random-weights U-Net sees the same dark input, and training adds +0.27 for shadow vs +0.11 for dark pixels. Dark pixels that are not shadow are hard to decode.</p>
+<p><b>“How can anything be known at step 0? It’s noise.”</b> The noise is fixed by the seed and the prompt fixes the object and the light, so the first denoising step already commits to a rough layout. (This is our interpretation, not something we measured.) The random-weights model can’t read it out, so it comes from training.</p>
+<p><b>“Why linear probes?”</b> They are weak on purpose. If a linear model can read the shadow, the information is explicit in the features.</p>
+<p><b>“Why AP and not accuracy?”</b> Shadows are 19% of pixels, so “no shadow” everywhere would be 81% accurate. AP measures ranking and is not fooled by that.</p>
+<p><b>“How reliable are your labels?”</b> 95% of shadow masks were usable by human check, and cleaner masks give higher scores, so our numbers are conservative.</p>
+<p><b>“Why is kappa only 0.18?”</b> Almost all masks were rated Good, which pushes κ down even when raters agree 70% of the time; AC1, designed for that case, is 0.63.</p>
+<p><b>“Does the shadow come after the object?”</b> We first thought so, but with clean labels the gap disappears. They emerge at about the same time.</p>
+<p><b>“What would you do with more time?”</b> Intervene on the dec2–3 features to show the model uses them, and get better cast-shadow labels.</p>
+
+<h3>Key numbers at a glance</h3>
+<table>
+<tr><th>What</th><th>Number</th></tr>
+<tr><td>Images generated / kept / train / test</td><td>2,640 / 1,000 / 756 / 244</td></tr>
+<tr><td>Layers × steps probed</td><td>16 self-attention layers (+ noisy latent) × 15 steps</td></tr>
+<tr><td>Shadow AP: blind / position-only / step 0 / step 14</td><td>0.19 / 0.26 / 0.48 / 0.78</td></tr>
+<tr><td>Gain over random weights at step 14 (shadow / dark)</td><td>+0.27 / +0.11</td></tr>
+<tr><td>Test images above chance at step 0</td><td>98%</td></tr>
+<tr><td>Thinness vs AP</td><td>ρ = −0.71</td></tr>
+<tr><td>Usable masks (shadow / cast)</td><td>95% / 77%</td></tr>
+<tr><td>Light-rule A/B (new / same / old)</td><td>25 / 11 / 14, p = 0.11</td></tr>
+</table>
+</body></html>

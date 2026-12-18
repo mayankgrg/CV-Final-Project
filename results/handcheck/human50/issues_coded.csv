@@ -1,0 +1,8 @@
+issue,mask,description,stems
+cast_includes_background,cast,"Yellow includes shadows of other things near the object (buildings, stairs, gate, chair, trees)",00087_s1000087 00114_s1000114 00233_s1000233 00243_s243 00245_s1000245 00414_s414 00450_s1000450 00480_s480 00482_s482 00510_s510 00515_s1000515 00572_s1000572 00597_s1000597 00680_s680 00789_s789 00799_s1000799 00850_s1000850 00883_s1000883 00894_s894 00979_s1000979 01039_s1039 01093_s1093 01249_s1249 01250_s1250
+cast_partial,cast,"Yellow covers only part of the object's own shadow",00087_s1000087 00199_s1000199 00213_s213 00223_s223 00709_s709 00979_s1000979 01163_s1001163 01214_s1214 01218_s1001218
+shadow_misses_shadows,shadow,"Blue misses real shadows (trees, ground texture, background)",00213_s213 00223_s223 00376_s1000376 00466_s1000466 00680_s680 00979_s1000979 01214_s1214
+shadow_marks_non_shadow,shadow,"Blue marks dark things that are not shadows (dark circle, tree, dark road, wrong object)",00068_s1000068 00243_s243 00944_s944 01077_s1001077 01093_s1093 01249_s1249 01284_s1284 01310_s1310
+no_cast_but_mask,cast,"Object casts no visible shadow but yellow is not empty",00609_s1000609 00799_s1000799 01093_s1093
+unclear_object,both,"Can't tell what the main object is",00987_s1000987 01077_s1001077 01310_s1310
+bad_or_unjudgeable_image,both,"Broken generation or shadow not judgeable (skipped by at least one)",00050_s1000050 00154_s154 00318_s1000318 00359_s359 00944_s944 01046_s1046

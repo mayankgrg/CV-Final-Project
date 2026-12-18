@@ -1,0 +1,24 @@
+
+== SHADOW mask ==
+  A1    vs A2    shadow n=43 | agree  70% | kappa  0.18 [-0.14, 0.48] | weighted  0.23 [-0.13, 0.57] | AC1  0.63 [ 0.43, 0.80] | usable-vs-poor agree  98%
+  LLM   vs A1    shadow n=45 | agree  42% | kappa  0.07 [-0.04, 0.21] | weighted  0.07 [-0.05, 0.21] | AC1  0.21 [-0.02, 0.44] | usable-vs-poor agree  78%
+  LLM   vs A2    shadow n=46 | agree  43% | kappa  0.09 [-0.08, 0.26] | weighted  0.10 [-0.06, 0.26] | AC1  0.20 [-0.01, 0.41] | usable-vs-poor agree  76%
+  LLM   vs HUMAN shadow n=43 | agree  47% | kappa  0.13 [-0.06, 0.33] | weighted  0.16 [-0.01, 0.35] | AC1  0.24 [ 0.02, 0.46] | usable-vs-poor agree  77%
+  A1    vs A2    shadow n=37 (notes not copied) | agree  65% | kappa  0.15 [-0.15, 0.45] | weighted  0.21 [-0.14, 0.53] | AC1  0.56 [ 0.34, 0.75] | usable-vs-poor agree  97%
+
+== CAST mask ==
+  A1    vs A2    cast   n=39 | agree  72% | kappa  0.55 [ 0.32, 0.76] | weighted  0.62 [ 0.41, 0.80] | AC1  0.59 [ 0.40, 0.79] | usable-vs-poor agree  87%
+  LLM   vs A1    cast   n=42 | agree  57% | kappa  0.36 [ 0.15, 0.57] | weighted  0.44 [ 0.23, 0.63] | AC1  0.36 [ 0.14, 0.58] | usable-vs-poor agree  74%
+  LLM   vs A2    cast   n=43 | agree  58% | kappa  0.36 [ 0.12, 0.57] | weighted  0.47 [ 0.25, 0.66] | AC1  0.38 [ 0.18, 0.59] | usable-vs-poor agree  70%
+  LLM   vs HUMAN cast   n=39 | agree  62% | kappa  0.40 [ 0.15, 0.62] | weighted  0.51 [ 0.28, 0.69] | AC1  0.44 [ 0.22, 0.66] | usable-vs-poor agree  74%
+  A1    vs A2    cast   n=34 (notes not copied) | agree  71% | kappa  0.54 [ 0.31, 0.77] | weighted  0.63 [ 0.42, 0.81] | AC1  0.57 [ 0.35, 0.79] | usable-vs-poor agree  88%
+
+rating counts (g/o/p/skip):
+  A1    shadow g=38 o=5 p=2 skip=5
+  A1    cast   g=17 o=16 p=10 skip=7
+  A2    shadow g=32 o=12 p=2 skip=4
+  A2    cast   g=12 o=22 p=9 skip=7
+  LLM   shadow g=19 o=22 p=9 skip=0
+  LLM   cast   g=9 o=21 p=19 skip=1
+  HUMAN shadow g=27 o=14 p=2 skip=7
+  HUMAN cast   g=11 o=19 p=9 skip=11

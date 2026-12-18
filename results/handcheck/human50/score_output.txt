@@ -1,0 +1,44 @@
+images in file: 50  (annotator 1, annotator 2)
+   shadow: rated by both 43 | skipped by someone 7 | annotator 1 skipped 5 | annotator 2 skipped 4
+   cast  : rated by both 39 | skipped by someone 11 | annotator 1 skipped 7 | annotator 2 skipped 7
+   finals from the Agreement step: none (disagreements -> the worse rating) 
+
+0) INTER-ANNOTATOR AGREEMENT (independent ratings, before the Agreement step)
+   shadow: n = 43 images rated by both
+   shadow: raw agreement 70% | Cohen's kappa 0.18 [-0.14, 0.48] | weighted kappa 0.23 [-0.13, 0.57] | Gwet AC1 0.63 [0.43, 0.80]
+           confusion (annotator 1 rows x annotator 2 cols, Good/Okay/Poor):
+             Good   27   9   1
+             Okay    3   2   0
+             Poor    0   0   1
+           'usable' (Good or Okay vs Poor) agreement 98%
+   cast  : n = 39 images rated by both
+   cast  : raw agreement 72% | Cohen's kappa 0.55 [0.32, 0.76] | weighted kappa 0.62 [0.41, 0.80] | Gwet AC1 0.59 [0.40, 0.79]
+           confusion (annotator 1 rows x annotator 2 cols, Good/Okay/Poor):
+             Good   11   6   0
+             Okay    0  13   2
+             Poor    0   3   4
+           'usable' (Good or Okay vs Poor) agreement 87%
+   kappa guide: <0.20 slight, 0.21-0.40 fair, 0.41-0.60 moderate, 0.61-0.80 substantial, >0.80 almost perfect
+
+1) HOW GOOD ARE THE AUTOMATIC MASKS
+   shadow consensus   : Good 27 ( 63%)  Okay 14 ( 33%)  Poor  2 (  5%)   -> usable (Good+Okay) 95%
+   shadow annotator 1 : Good 37 ( 86%)  Okay  5 ( 12%)  Poor  1 (  2%)   -> usable (Good+Okay) 98%
+   shadow annotator 2 : Good 30 ( 70%)  Okay 11 ( 26%)  Poor  2 (  5%)   -> usable (Good+Okay) 95%
+   cast   consensus   : Good 11 ( 28%)  Okay 19 ( 49%)  Poor  9 ( 23%)   -> usable (Good+Okay) 77%
+   cast   annotator 1 : Good 17 ( 44%)  Okay 15 ( 38%)  Poor  7 ( 18%)   -> usable (Good+Okay) 82%
+   cast   annotator 2 : Good 11 ( 28%)  Okay 22 ( 56%)  Poor  6 ( 15%)   -> usable (Good+Okay) 85%
+
+2) PROBE SCORE (mean per-image AP) ON GOOD vs NOT-GOOD MASKS (consensus)
+   shadow:
+     step  0:  Good masks 0.60 (n=27)   Okay/Poor masks 0.50 (n=16)   all 0.56
+     step  4:  Good masks 0.77 (n=27)   Okay/Poor masks 0.65 (n=16)   all 0.72
+     step 14:  Good masks 0.80 (n=27)   Okay/Poor masks 0.72 (n=16)   all 0.77
+   cast:
+     step  0:  Good masks 0.44 (n=11)   Okay/Poor masks 0.31 (n=28)   all 0.34
+     step  4:  Good masks 0.75 (n=11)   Okay/Poor masks 0.47 (n=28)   all 0.55
+     step 14:  Good masks 0.81 (n=11)   Okay/Poor masks 0.57 (n=28)   all 0.63
+
+3) TIMING (cast vs object) ON IMAGES WITH A GOOD CAST MASK (consensus)
+   n = 11 images (small sample: wide interval expected)
+     cast   - object @50%: +0 steps  [95% CI -1, +0]  P(later)=0.02  P(earlier)=0.20
+     cast   - object @90%: -1 steps  [95% CI -2, +1]  P(later)=0.13  P(earlier)=0.52

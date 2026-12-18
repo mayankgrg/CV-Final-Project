@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><head><meta charset=utf-8><style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1920px;height:1080px;background:#F7F6F2;font-family:Helvetica,Arial,sans-serif;color:#1B2430;position:relative;overflow:hidden}
+h1{position:absolute;left:100px;top:72px;font-size:68px;font-weight:700;letter-spacing:-0.5px}
+.sub{position:absolute;left:104px;top:170px;font-size:34px;color:#4A5568}
+.ax{font-size:22px;fill:#6B7280}.axl{font-size:24px;fill:#4A5568}
+.lab{font-size:27px;font-weight:700}.lab2{font-size:24px;fill:#6B7280}
+.note{font-size:26px;font-weight:700;fill:#2F5D9E}
+.val{font-size:30px;font-weight:700;fill:#1B2430}.val2{font-size:26px;font-weight:700;fill:#5E6F88}
+.card{position:absolute;left:1290px;width:540px;border-left:6px solid #2F5D9E;padding:6px 0 6px 26px}
+.big{font-size:58px;font-weight:700;color:#2F5D9E;line-height:1.05}
+.big span{color:#8A96A8;font-size:44px}
+.cap{font-size:25px;color:#3B4552;margin-top:8px;line-height:1.3}
+.rule{position:absolute;left:100px;right:100px;top:925px;border-top:2px solid #E2E0DA}
+.ns{position:absolute;top:955px;font-size:29px;line-height:1.3}
+.nsh{left:100px;font-weight:700;font-size:40px;top:957px}
+.foot{position:absolute;left:104px;top:860px;font-size:21px;color:#6B7280}
+</style></head><body>
+<h1>Shadow is readable at step 0 and 90% formed by step 5</h1>
+<div class=sub>Same prompt and noise for both U-Nets &middot; probe predicts the final shadow mask</div>
+<div style="position:absolute;left:40px;top:236px"><svg viewBox="0 0 1190 640" width="1190" height="640"><line x1="110" x2="922" y1="498" y2="498" stroke="#E2E0DA" stroke-width="1.5"/><text x="96" y="504" text-anchor="end" class="ax">0.2</text><line x1="110" x2="922" y1="372" y2="372" stroke="#E2E0DA" stroke-width="1.5"/><text x="96" y="380" text-anchor="end" class="ax">0.4</text><line x1="110" x2="922" y1="248" y2="248" stroke="#E2E0DA" stroke-width="1.5"/><text x="96" y="254" text-anchor="end" class="ax">0.6</text><line x1="110" x2="922" y1="122" y2="122" stroke="#E2E0DA" stroke-width="1.5"/><text x="96" y="130" text-anchor="end" class="ax">0.8</text><text x="110" y="592" text-anchor="middle" class="ax">0</text><text x="226" y="592" text-anchor="middle" class="ax">2</text><text x="342" y="592" text-anchor="middle" class="ax">4</text><text x="458" y="592" text-anchor="middle" class="ax">6</text><text x="574" y="592" text-anchor="middle" class="ax">8</text><text x="690" y="592" text-anchor="middle" class="ax">10</text><text x="806" y="592" text-anchor="middle" class="ax">12</text><text x="922" y="592" text-anchor="middle" class="ax">14</text>
+<text x="516" y="632" text-anchor="middle" class="axl">Denoising step (0 = pure noise, 14 = last)</text>
+
+<line x1="400" x2="400" y1="50" y2="560" stroke="#2F5D9E" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="412" y="78" class="note">Step 5: 90% formed</text>
+<line x1="110" x2="922" y1="459" y2="459" stroke="#8A8F98" stroke-width="2.5" stroke-dasharray="10 7"/>
+<line x1="110" x2="922" y1="506" y2="506" stroke="#B9BCC2" stroke-width="2.5" stroke-dasharray="3 6"/>
+<polyline points="110,432 168,419 226,401 284,374 342,359 400,344 458,335 516,328 574,323 632,319 690,312 748,311 806,312 864,308 922,308" fill="none" stroke="#9AAAC2" stroke-width="4"/>
+<polyline points="110,323 168,283 226,243 284,204 342,176 400,159 458,146 516,142 574,138 632,137 690,136 748,137 806,139 864,141 922,138" fill="none" stroke="#2F5D9E" stroke-width="5"/><circle cx="110" cy="323" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="168" cy="283" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="226" cy="243" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="284" cy="204" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="342" cy="176" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="400" cy="159" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="458" cy="146" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="516" cy="142" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="574" cy="138" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="632" cy="137" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="690" cy="136" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="748" cy="137" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="806" cy="139" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="864" cy="141" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/><circle cx="922" cy="138" r="6" fill="#2F5D9E" stroke="#F7F6F2" stroke-width="2"/>
+<text x="936" y="146" class="lab" fill="#2F5D9E">Trained U-Net</text>
+<text x="936" y="316" class="lab" fill="#5E6F88">Random U-Net</text>
+<text x="936" y="461" class="lab2">Position only</text>
+<text x="936" y="522" class="lab2">Chance</text>
+<text x="122" y="361" class="val">0.48</text>
+<text x="122" y="416" class="val2">0.30</text>
+<text x="912" y="120" text-anchor="end" class="val">0.78</text>
+<text x="912" y="292" text-anchor="end" class="val2">0.50</text>
+<text x="20" y="36" class="axl">Shadow AP (best layer)</text></svg></div>
+<div class=foot style="top:884px">244 held-out images &middot; best layer per step &middot; average precision (AP)</div>
+<div class=card style="top:262px"><div class=big>0.48 <span>vs 0.30</span></div><div class=cap>at step 0: trained vs random U-Net.<br>The early signal is learned.</div></div>
+<div class=card style="top:472px"><div class=big>+0.27 <span>vs +0.11</span></div><div class=cap>gain from training at the last step:<br>shadow vs equally dark pixels.<br>Not just darkness.</div></div>
+<div class=card style="top:712px"><div class=big>95%</div><div class=cap>of shadow labels usable<br>(2 raters, 50 test images)</div></div>
+<div class=rule></div>
+<div class="ns nsh">Next steps</div>
+<div class=ns style="left:560px;width:600px">Edit dec2&ndash;dec3 features along the probe: does the shadow move?</div>
+<div class=ns style="left:1240px;width:600px">Cleaner cast-shadow labels (77% usable today)</div>
+</body></html>

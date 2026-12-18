@@ -1,0 +1,18 @@
+11 test images, 11 prompts, 16 layers, 15 steps, labels ['shadow', 'cast', 'object', 'dark', 'dark_ns'], metric ap (mean per image), 2000 resamples
+
+emergence step (first step with progress >= threshold), full data [95% CI]:
+  shadow   50%: 0 [0, 1]   90%: 5 [2, 6]
+  cast     50%: 0 [0, 1]   90%: 3 [2, 5]
+  object   50%: 0 [0, 1]   90%: 4 [3, 5]
+  dark     50%: 0 [0, 1]   90%: 6 [2, 8]
+  dark_ns  50%: 0 [0, 3]   90%: 5 [3, 6]
+
+gaps in emergence step (a - b; > 0 means a comes later):
+  cast   - object @50%: +0 steps  [95% CI -1, +0]  P(later)=0.02  P(earlier)=0.20
+  cast   - object @90%: -1 steps  [95% CI -2, +1]  P(later)=0.13  P(earlier)=0.52
+  shadow - object @50%: +0 steps  [95% CI -1, +1]  P(later)=0.11  P(earlier)=0.18
+  shadow - object @90%: +1 steps  [95% CI -1, +2]  P(later)=0.40  P(earlier)=0.28
+  cast   - shadow @50%: +0 steps  [95% CI -1, +0]  P(later)=0.01  P(earlier)=0.11
+  cast   - shadow @90%: -2 steps  [95% CI -2, +2]  P(later)=0.17  P(earlier)=0.51
+
+-> /Users/mayankgarg/Downloads/Computer Vision/Project/results/handcheck/human50/subset_good_cast

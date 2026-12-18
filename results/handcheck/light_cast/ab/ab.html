@@ -1,0 +1,64 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cast mask A/B: 2 annotators</title><style>
+body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:1250px;margin:0 auto;padding:0 16px 40px;color:#222}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:18px 0}.card.done{border-color:#3a9d5d;background:#f6fbf7}
+.row{display:flex;gap:10px}.row figure{margin:0;text-align:center;font-size:14px;color:#555}img{width:384px;border-radius:4px}
+.guide{background:#f3f7fd;border-left:4px solid #2a78d6;padding:10px 14px}
+#bar{position:sticky;top:0;background:#fff;padding:10px 0;border-bottom:1px solid #ddd;z-index:9;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+button{font-size:14px;padding:6px 12px;cursor:pointer}.anns{display:flex;gap:16px;margin-top:8px}
+.ann{flex:1;border:1px dashed #ccc;border-radius:6px;padding:6px 10px}.ann.ok{border-style:solid;border-color:#3a9d5d}
+.who-l{font-weight:600;color:#2a78d6;margin-bottom:4px}label{margin-right:14px;cursor:pointer;font-size:15px}input[type=text]{width:95%}
+#stats{margin:10px 0}#stats td,#stats th{border:1px solid #ddd;padding:4px 10px;text-align:center}#stats table{border-collapse:collapse}
+</style></head><body>
+<h1>Cast-shadow mask A/B: which yellow mask is better?</h1>
+<div class="guide">
+<p>Each image shows two versions of the <b>yellow cast-shadow mask</b>, made by two different methods. Which side is which method is <b>random</b> for every image, so you can't tell, and that's on purpose.</p>
+<p><b>The yellow mask should cover the shadow that the main object throws</b>, and nothing else: not wall/building/tree shade, not other objects' shadows. If the object throws no visible shadow, an (almost) empty mask is correct.</p>
+<p>Pick <b>A better</b>, <b>About the same</b> (both equally good or equally bad), or <b>B better</b>. Each person answers in their own box; answer before looking at the other box. About 15-20 seconds per image.</p>
+<p>When done, press <b>Export</b> and send me <code>ab_ratings.csv</code>. Answers save automatically in this browser.</p></div>
+<div id="bar">Annotator 1 <input id="n_A1" placeholder="name" onchange="setName('A1',this.value)" style="width:110px">
+ 2 <input id="n_A2" placeholder="name" onchange="setName('A2',this.value)" style="width:110px">
+ <span id="count"></span> <button onclick="exportCsv()">Export ratings</button></div>
+<div id="stats"></div><div id="cards"></div>
+<script>
+const STEMS = ["00482_s482", "00757_s1000757", "01310_s1310", "01093_s1093", "00466_s1000466", "00934_s934", "00243_s243", "01077_s1001077", "00135_s135", "00359_s359", "00245_s1000245", "00894_s894", "00068_s1000068", "00597_s1000597", "00039_s1000039", "00680_s680", "01249_s1249", "01046_s1046", "00318_s1000318", "00515_s1000515", "01163_s1001163", "00450_s1000450", "01214_s1214", "00883_s1000883", "00510_s510", "00709_s709", "00087_s1000087", "00944_s944", "00114_s1000114", "00087_s87", "00376_s1000376", "01284_s1284", "00987_s1000987", "00154_s154", "00979_s1000979", "00213_s213", "00223_s223", "00789_s789", "01250_s1250", "00799_s1000799", "00850_s1000850", "00233_s1000233", "00414_s414", "00480_s480", "01218_s1001218", "00572_s1000572", "01039_s1039", "00050_s1000050", "00199_s1000199", "00609_s1000609"];
+const KEY = "cast_ab_two_annotators";
+let D = JSON.parse(localStorage.getItem(KEY) || "null") || {A1: {}, A2: {}, names: {A1: "", A2: ""}};
+const save = () => localStorage.setItem(KEY, JSON.stringify(D));
+const OPTS = [["A", "A better"], ["same", "About the same"], ["B", "B better"]];
+function radios(s, a) {
+  const cur = (D[a][s] || {}).choice;
+  return OPTS.map(([v, t]) => `<label><input type="radio" name="${a}_${s}" value="${v}" ${cur === v ? "checked" : ""}
+    onchange="setv('${a}','${s}','choice','${v}')"> ${t}</label>`).join("");
+}
+function setv(a, s, f, v) { D[a][s] = D[a][s] || {}; D[a][s][f] = v; save(); mark(); }
+function setName(a, v) { D.names[a] = v; save(); render(); }
+function render() {
+  document.getElementById("n_A1").value = D.names.A1; document.getElementById("n_A2").value = D.names.A2;
+  document.getElementById("cards").innerHTML = STEMS.map((s, i) => `<div class="card" id="c_${s}"><b>${i + 1} / ${STEMS.length}</b>
+    <div class="row"><figure><img src="pics/${s}_img.jpg" loading="lazy"><figcaption>image</figcaption></figure>
+    <figure><img src="pics/${s}_A.jpg" loading="lazy"><figcaption><b>A</b></figcaption></figure>
+    <figure><img src="pics/${s}_B.jpg" loading="lazy"><figcaption><b>B</b></figcaption></figure></div>
+    <div class="anns">` + ["A1", "A2"].map(a => `<div class="ann"><div class="who-l">${D.names[a] || "Annotator " + a.slice(1)}</div>
+      ${radios(s, a)}<div style="margin-top:6px"><input type="text" placeholder="note (optional)" value="${((D[a][s] || {}).notes || "").replace(/"/g, "&quot;")}"
+      onchange="setv('${a}','${s}','notes',this.value)"></div></div>`).join("") + `</div></div>`).join("");
+  mark();
+}
+function mark() {
+  const n = a => STEMS.filter(s => (D[a][s] || {}).choice).length;
+  document.getElementById("count").textContent = `annotator 1: ${n("A1")}/${STEMS.length} · annotator 2: ${n("A2")}/${STEMS.length}`;
+  STEMS.forEach(s => { const el = document.getElementById("c_" + s); if (!el) return;
+    const ok = a => !!(D[a][s] || {}).choice;
+    el.classList.toggle("done", ok("A1") && ok("A2"));
+    el.querySelectorAll(".ann").forEach((x, i) => x.classList.toggle("ok", ok(["A1", "A2"][i]))); });
+}
+function exportCsv() {
+  const esc = x => '"' + String(x || "").replace(/"/g, '""') + '"';
+  const rows = ["stem,annotator,name,choice,notes"];
+  ["A1", "A2"].forEach(a => STEMS.forEach(s => { const r = D[a][s] || {};
+    rows.push([s, a, esc(D.names[a]), r.choice || "", esc(r.notes)].join(",")); }));
+  const el = document.createElement("a");
+  el.href = URL.createObjectURL(new Blob([rows.join("\n") + "\n"], {type: "text/csv"}));
+  el.download = "ab_ratings.csv"; el.click();
+}
+render();
+</script></body></html>

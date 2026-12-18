@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Q&amp;A Prep: Shadow Probing in Stable Diffusion</title>
+<style>
+@page { size: Letter; margin: 0.6in 0.7in; }
+body { font-family: Georgia, 'Times New Roman', serif; font-size: 10.2pt; line-height: 1.36; color: #1c2333; }
+h1 { font-family: Helvetica, Arial, sans-serif; font-size: 20pt; margin: 0 0 3pt; color: #14213D; }
+h2 { font-family: Helvetica, Arial, sans-serif; font-size: 13.5pt; color: #14213D; margin: 16pt 0 6pt; border-bottom: 1.5pt solid #B85A0E; padding-bottom: 2pt; break-after: avoid; }
+h3 { font-family: Helvetica, Arial, sans-serif; font-size: 11pt; color: #14213D; margin: 10pt 0 3pt; break-after: avoid; }
+p { margin: 0 0 6pt; }
+.sub { font-family: Helvetica, Arial, sans-serif; color: #4A5568; font-size: 10pt; margin-bottom: 10pt; }
+.q { font-family: Helvetica, Arial, sans-serif; font-weight: bold; font-size: 10pt; color: #14213D; margin: 9pt 0 2pt; break-after: avoid; }
+.q .star { color: #B85A0E; }
+.a { margin: 0 0 4pt 0; }
+table { border-collapse: collapse; width: 100%; font-family: Helvetica, Arial, sans-serif; font-size: 9.2pt; margin: 5pt 0 9pt; break-inside: avoid; }
+th, td { border-bottom: 0.5pt solid #ccc; padding: 2.5pt 5pt; text-align: left; vertical-align: top; }
+th { background: #eef1f6; }
+.box { background: #FBF1E7; border-left: 3pt solid #B85A0E; padding: 6pt 10pt; margin: 8pt 0; break-inside: avoid; }
+.box p:last-child { margin-bottom: 0; }
+.warn { background: #EEF3FA; border-left: 3pt solid #2F5D9E; padding: 6pt 10pt; margin: 8pt 0; break-inside: avoid; }
+pre { font-family: Menlo, 'Courier New', monospace; font-size: 8.4pt; background: #f4f4f1; border: 0.5pt solid #ddd; padding: 5pt 7pt; margin: 3pt 0 7pt; white-space: pre-wrap; break-inside: avoid; line-height: 1.3; }
+code { font-family: Menlo, 'Courier New', monospace; font-size: 8.8pt; background: #f4f4f1; padding: 0 2pt; }
+ul, ol { margin: 0 0 6pt; padding-left: 16pt; }
+li { margin-bottom: 2pt; }
+.pb { break-before: page; }
+</style></head><body>
+
+<h1>Q&amp;A Prep: When Does Stable Diffusion Plan Its Shadows?</h1>
+<p class="sub">For the 3-minute talk and the questions after it. ★ = most likely to be asked; learn those first.<br>
+Every answer here matches the actual code (file names given) and the actual result files.</p>
+
+<div class="box">
+<p><b>How to use this in 2–3 hours.</b></p>
+<ol>
+<li><b>20 min:</b> Section 1 (numbers) and Section 2 (★ questions about the talk). Say the answers out loud.</li>
+<li><b>45 min:</b> Section 3 (the code, file by file) and Section 4 (the probe code line by line). Be able to sketch the probe training loop on a whiteboard.</li>
+<li><b>30 min:</b> Section 5 (design decisions) and Section 6 (bugs we hit). These prove you did the work: they are things only someone who ran it would know.</li>
+<li><b>20 min:</b> Sections 7–9 (statistics, limits, honesty about tool use). Then quiz each other on the ★ questions.</li>
+</ol>
+<p>In a 3-minute slot you will likely get <b>one or two questions</b>. Keep each answer to two or three sentences, then stop. If you don’t know, say what you would check.</p>
+</div>
+
+<h2>1. Numbers to know by heart</h2>
+<table style="break-inside:auto">
+<tr><th style="width:55%">What</th><th>Value</th></tr>
+<tr><td>Model, sampler, steps, guidance</td><td>SD v1.4, LMS, 15 steps, guidance scale 7.5, 512×512</td></tr>
+<tr><td>Images generated / kept / train / test</td><td>2,640 (1,320 prompts × 2 seeds) / 1,000 / 756 / 244</td></tr>
+<tr><td>Layers probed</td><td>16 self-attention layers (+ the noisy latent as a baseline) × 15 steps</td></tr>
+<tr><td>Probe</td><td>1×1 conv (linear), Adam lr 1e-3, 30 epochs, batch 64, output upsampled to 128×128</td></tr>
+<tr><td>Shadow share of pixels (chance AP)</td><td>0.19 (cast 0.10, object 0.15)</td></tr>
+<tr><td>Shadow AP: position-only / random weights / trained, step 0</td><td>0.26 / 0.30 / <b>0.48</b></td></tr>
+<tr><td>Shadow AP: position-only / random weights / trained, step 14</td><td>0.26 / 0.50 / <b>0.78</b></td></tr>
+<tr><td>Object AP step 0 → 14; cast AP step 0 → 14</td><td>0.64 → 0.92; 0.33 → 0.63</td></tr>
+<tr><td>Gain from training at step 14 (shadow / dark / cast / object)</td><td>+0.27 / +0.11 / +0.33 / +0.56</td></tr>
+<tr><td>Best layers</td><td>dec2–dec3 (shadow best at dec3_l1/l2 early, dec2_l1 at the end)</td></tr>
+<tr><td>Shadow reaches 50% / 90% of its final gain</td><td>step 1 / step 5</td></tr>
+<tr><td>Test images beating chance, step 0</td><td>98% (median AP 0.52 vs chance 0.15); 100% from step 4</td></tr>
+<tr><td>Human check (50 images): usable shadow / cast masks</td><td>95% / 77%</td></tr>
+<tr><td>Rater agreement shadow: raw / κ / AC1</td><td>70% / 0.18 / 0.63 (cast: 72% / 0.55 / 0.59)</td></tr>
+<tr><td>Light-rule A/B (new / same / old)</td><td>25 / 11 / 14, sign test p = 0.11</td></tr>
+<tr><td>Disk and run time</td><td>~95 MB activations per image, 84 GB total; 24 min to regenerate 1,000 images with activations on one A100; ~25 min for the full probe sweep</td></tr>
+</table>
+
+<h2>2. ★ Questions about the talk and the results</h2>
+
+<p class="q"><span class="star">★</span> What exactly is a “linear probe” here?</p>
+<p class="a">A 1×1 convolution on one layer’s feature map: at every spatial position it takes a weighted sum of the channels plus a bias and outputs one logit per label. We upsample the logits to 128×128 and train with per-pixel binary cross-entropy against the mask. One probe per (layer, step). It is deliberately weak, so if it works, the shadow’s location is stated plainly in the features.</p>
+
+<p class="q"><span class="star">★</span> How can the model know anything at step 0? The input is pure noise.</p>
+<p class="a">Step 0 means the U-Net’s features while processing the pure-noise input, but the U-Net also gets the prompt and the noise is a fixed seed. Its first prediction already commits to a rough layout. The random-weights U-Net gets the same input and reaches only 0.30, so the 0.48 comes from what the model learned. (Why the layout is decided so early is our interpretation; we did not test it directly.)</p>
+
+<p class="q"><span class="star">★</span> Isn’t the probe just finding dark pixels?</p>
+<p class="a">That was our main worry. Area-matched dark pixels score almost the same raw AP at step 0 (0.47 vs 0.48), so raw AP can’t settle it. The control is a random-weights U-Net that sees the same input, so it captures darkness already visible in the input. Training adds +0.27 AP for shadow but only +0.11 for dark pixels at step 14, and dark pixels that are <i>not</i> shadow are poorly decoded. So the learned signal is specific to shadows.</p>
+
+<p class="q"><span class="star">★</span> Why AP and not accuracy?</p>
+<p class="a">Class imbalance: shadows are 19% of pixels, so predicting “no shadow” everywhere is 81% accurate and useless. AP ranks pixels by the probe’s score and checks whether shadow pixels come first; it needs no threshold and chance equals the positive share (0.19). We also report Dice and IoU at threshold 0.5.</p>
+
+<p class="q"><span class="star">★</span> How did you choose the best layer? Isn’t that cheating?</p>
+<p class="a">For each label and step we report the layer with the highest test AP, which is slightly optimistic. But the top layers are within 0.01–0.03 of each other, so we only claim a region (dec2/dec3), and in the bootstrap we re-pick the layer in every resample so the uncertainty includes that choice. A cleaner version would pick the layer on a validation split.</p>
+
+<p class="q"><span class="star">★</span> Where do your labels come from? Can you trust them?</p>
+<p class="a">Automatic detectors on the final image: SILT for shadows, TRACER for the salient object. We hand-checked 50 random test images (two raters): 95% of shadow masks were usable. Images with Good masks get higher probe AP (0.80 vs 0.72), so label noise lowers our numbers: the reported AP is conservative.</p>
+
+<p class="q"><span class="star">★</span> Does the shadow appear after the object?</p>
+<p class="a">On all images the cast shadow reaches 90% about one step after the object, but on the 11 test images whose cast masks both of us rated Good the gap is −1 [−2, +1] steps. So with clean labels there is no reliable lag, and we say they emerge at about the same time.</p>
+
+<p class="q"><span class="star">★</span> Why does the middle block (mid) do worst?</p>
+<p class="a">It is the coarsest layer, 8×8 tokens, so it can’t localize a shadow well at the pixel level. The decoder layers at 16×16 and above do best. Part of the layer ranking reflects resolution, which is a limitation we state.</p>
+
+<p class="q"><span class="star">★</span> What would you do next?</p>
+<p class="a">An intervention: edit the dec2–dec3 features along the probe direction and see if the shadow moves. That would show the model <i>uses</i> this information, not just that it is readable. Also better cast-shadow labels.</p>
+
+<p class="q">What is the main difference from prior work?</p>
+<p class="a">Chen et al. (“Beyond Surface Statistics”, 2023) used exactly this setup (SD v1.4, LMS, 15 steps, linear probes on the 16 self-attention layers) for depth and the salient object, and we followed their design. We apply it to shadows, add darkness controls, a random-weights control, per-image analysis and a human label check. Zhan et al. (2024) also probe physical properties including shadows, but in a different setup (check the details of that paper before the talk if you plan to cite it).</p>
+
+<p class="q">Why do some images score badly?</p>
+<p class="a">Thin, fragmented shadows: thinness has Spearman ρ = −0.71 with AP; object size has none (0.01). Compact shadows have median AP 0.92 (crate 0.93), thin ones 0.64 (barrel 0.42). Likely because features were pooled to 16×16, which blurs thin shapes.</p>
+
+<p class="q">Is 0.48 good? It sounds low.</p>
+<p class="a">It must be read against chance (0.19) and a position-only guess (0.26). At step 0, before any shadow is visible, 0.48 is far above both. Per image, the median is 0.52 against a chance of 0.15, and 98% of images beat chance.</p>
+
+<h2>3. The code, file by file</h2>
+<p>The pipeline, in run order. Each file is a standalone script with argparse; the heavy steps run as Slurm jobs on the NYU HPC (<code>hpc/*.sbatch</code>).</p>
+<table style="break-inside:auto">
+<tr><th style="width:20%">File</th><th>What it does</th></tr>
+<tr><td><code>make_prompts.py</code></td><td>Builds prompts from templates: object × scene × lighting, e.g. “a photo of a cow in a desert, strong sunlight, clear sky, high detail”. Writes the prompt list and a metadata CSV. Never contains “shadow”.</td></tr>
+<tr><td><code>sd_generator.py</code></td><td>Our own denoising loop (text encoder → noise → 15 LMS steps with classifier-free guidance → VAE decode). Sets <code>self.current_step</code> before every U-Net call so hooks know the step.</td></tr>
+<tr><td><code>capture.py</code></td><td>Finds the 16 self-attention modules and puts forward hooks on them. Each hook reshapes tokens to a feature map, average-pools to 16×16 and stores fp16 on CPU.</td></tr>
+<tr><td><code>generate.py</code></td><td>Runs prompts × seeds, saves images, metadata and (with <code>--save-activations</code>) one <code>.pt</code> per image. Resumable: skips images whose metadata line exists.</td></tr>
+<tr><td><code>shadow_detect.py</code></td><td>Wraps SILT (ICCV 2023): resize to 512, predict, threshold 0.7. We use <code>--no-crop</code> (whole image only).</td></tr>
+<tr><td><code>object_detect.py</code></td><td>Wraps TRACER (AAAI 2022) for salient-object masks, the labeller Chen et al. used.</td></tr>
+<tr><td><code>shadow_score.py</code></td><td>Removes object pixels from the shadow mask, builds the cast mask (shadow outside the object, 9×9 opening to drop thin lines, within 0.5·√(object area) px of the object), scores each image (cast area ÷ object area) and keeps the best 1,000.</td></tr>
+<tr><td><code>dark_labels.py</code></td><td>Control labels: the darkest pixels by luminance (Y = 0.299R + 0.587G + 0.114B) with the same area as the shadow, and dark pixels that are not shadow.</td></tr>
+<tr><td><code>compare_images.py</code></td><td>Checks that pass-2 images are pixel-identical to pass-1 images (they were, 1000/1000).</td></tr>
+<tr><td><code>probe.py</code></td><td>Trains and evaluates all probes; writes metrics CSV, per-image metrics and probe weights.</td></tr>
+<tr><td><code>random_control.py</code></td><td>Same 16 layers from a randomly initialised U-Net fed exactly the same inputs, rebuilt from saved latents.</td></tr>
+<tr><td><code>bootstrap.py</code>, <code>size_check.py</code></td><td>Confidence intervals by resampling prompts; timing split by region size.</td></tr>
+<tr><td><code>plot_probes.py</code>, <code>qualitative.py</code></td><td>Heatmaps, curves, and the “what the probe sees” figure.</td></tr>
+</table>
+
+<h3>Two passes, and why</h3>
+<p><b>Pass 1</b> generated all 2,640 images <i>without</i> activations, labeled them and picked the best 1,000. <b>Pass 2</b> regenerated only those 1,000 <i>with</i> activations. Reason: activations are ~95 MB per image, so saving them for all 2,640 would cost ~250 GB on a shared disk that was 94% full. This only works if generation is deterministic, so we seed the noise on the CPU and set cuDNN to deterministic mode, then verified that all 1,000 pass-2 images were pixel-identical to pass 1.</p>
+
+<h3>Tensor shapes (for 512×512 images)</h3>
+<table>
+<tr><th>Layer</th><th>Tokens (native map)</th><th>Channels</th><th>Stored map</th></tr>
+<tr><td>enc1_l1, enc1_l2</td><td>4096 (64×64)</td><td>320</td><td>pooled to 16×16</td></tr>
+<tr><td>enc2_l1, enc2_l2</td><td>1024 (32×32)</td><td>640</td><td>pooled to 16×16</td></tr>
+<tr><td>enc3_l1, enc3_l2</td><td>256 (16×16)</td><td>1280</td><td>16×16</td></tr>
+<tr><td>mid</td><td>64 (8×8)</td><td>1280</td><td>8×8</td></tr>
+<tr><td>dec2_l1..l3</td><td>256 (16×16)</td><td>1280</td><td>16×16</td></tr>
+<tr><td>dec3_l1..l3</td><td>1024 (32×32)</td><td>640</td><td>pooled to 16×16</td></tr>
+<tr><td>dec4_l1..l3</td><td>4096 (64×64)</td><td>320</td><td>pooled to 16×16</td></tr>
+<tr><td>latent (baseline)</td><td>64×64</td><td>4</td><td>64×64</td></tr>
+</table>
+<p>The latent is 4×64×64 because the VAE downsamples by 8. Per image we store, for each layer, a tensor of shape <code>[15 steps, C, 16, 16]</code> in fp16.</p>
+
+<p class="q"><span class="star">★</span> Why 16 layers, and why these names?</p>
+<p class="a">In the SD v1 U-Net, down_blocks 0–2 each have 2 transformer blocks (6), the mid block has 1, and up_blocks 1–3 have 3 each (9): 16 in total. down_blocks 3 and up_blocks 0 have no attention. We name them like Chen et al.’s figures: enc1_l1 … dec4_l3. In <code>capture.py</code> a regex over <code>unet.named_modules()</code> finds them, and we hook <code>transformer_blocks[0].attn1</code>, the <b>self</b>-attention (attn2 is cross-attention to the text).</p>
+
+<p class="q"><span class="star">★</span> How do you get features at each step? Doesn’t the pipeline hide the loop?</p>
+<p class="a">Yes, which is why we wrote our own loop in <code>sd_generator.py</code>. Before each U-Net call we set <code>self.current_step = i</code>; the forward hook reads it to know which step it is storing.</p>
+
+<pre>for i, t in enumerate(scheduler.timesteps):          # 15 LMS timesteps
+    self.current_step = i                             # hooks read this
+    x = scheduler.scale_model_input(torch.cat([latents] * 2), t)
+    eps = unet(x, t, encoder_hidden_states=text_emb).sample
+    eps_uncond, eps_cond = eps.chunk(2)
+    eps = eps_uncond + 7.5 * (eps_cond - eps_uncond)  # classifier-free guidance
+    latents = scheduler.step(eps, t, latents).prev_sample</pre>
+
+<p class="q"><span class="star">★</span> With guidance the U-Net sees a batch of 2. Which one do you record?</p>
+<p class="a">Index 1, the prompt-conditioned pass (<code>batch_index=1</code> in <code>ActivationRecorder</code>). Index 0 is the unconditional pass with an empty prompt. <code>text_emb</code> is <code>[uncond, cond]</code> stacked in that order.</p>
+
+<p class="q">What does the hook do, exactly?</p>
+<pre>def hook(module, inputs, output):
+    step = gen.current_step
+    if step is None: return              # outside the loop
+    x = output[batch_index]              # [tokens, C], prompt pass only
+    n, c = x.shape
+    side = int(sqrt(n))                  # tokens form a square map
+    fmap = x.T.reshape(c, side, side)    # [C, H, W]
+    if side &gt; 16: fmap = adaptive_avg_pool2d(fmap, 16)
+    store[name][step] = fmap.half().cpu()
+    # returns nothing: a forward hook that returns a value REPLACES the layer output</pre>
+<p class="a">The actual code computes H and W from the latent size so non-square images also work.</p>
+
+<p class="q">Why fp16 and CPU? Why <code>mmap=True</code> when loading?</p>
+<p class="a">Storage and memory: fp16 halves the 84 GB. Activations go to CPU immediately so GPU memory doesn’t grow over 15 steps. In <code>probe.py</code>, <code>torch.load(..., mmap=True)</code> maps the file instead of reading it whole, so only the layer being probed is pulled into RAM. We always load with <code>weights_only=True</code>, which is safer.</p>
+
+<h2>4. ★ The probe code, line by line (<code>probe.py</code>)</h2>
+<p>Be able to write this from memory. This is the core of the project.</p>
+<pre># xtr: [N, C, 16, 16] features for one (layer, step);  ytr: [N, L, 128, 128] soft masks
+mean = xtr.mean(dim=(0, 2, 3), keepdim=True)          # per-channel standardisation,
+std  = xtr.std(dim=(0, 2, 3), keepdim=True)           # statistics from TRAIN only
+pos  = ytr.mean(dim=(0, 2, 3))                        # positive share per label
+pos_weight = (1 - pos) / pos                          # class imbalance in the loss
+
+probe = nn.Conv2d(C, L, kernel_size=1)                # the linear probe
+nn.init.zeros_(probe.weight); nn.init.zeros_(probe.bias)
+opt = Adam(probe.parameters(), lr=1e-3)
+
+for epoch in range(30):
+    for idx in batches(N, 64, shuffle=True):
+        x = (xtr[idx] - mean) / std
+        logit = F.interpolate(probe(x), size=128, mode="bilinear")
+        loss = F.binary_cross_entropy_with_logits(logit, ytr[idx], pos_weight=pos_weight)
+        opt.zero_grad(); loss.backward(); opt.step()
+
+prob = sigmoid(upsample(probe((xte - mean) / std)))   # test images
+AP over all test pixels; Dice / IoU per image at threshold 0.5</pre>
+
+<table>
+<tr><th style="width:30%">Choice</th><th>Why</th></tr>
+<tr><td>1×1 conv (no hidden layer)</td><td>Linear = weak on purpose; also sees no neighbours, so it can’t build its own shadow detector from local texture.</td></tr>
+<tr><td>Standardise per channel, train statistics only</td><td>Channels have very different scales; using test statistics would leak test data.</td></tr>
+<tr><td><code>pos_weight = (1−p)/p</code></td><td>Shadows are rare; this up-weights positive pixels so the probe doesn’t just predict “no shadow”. For shadow, p ≈ 0.19, so weight ≈ 4.3.</td></tr>
+<tr><td>Zero initialisation</td><td>Every probe starts at probability 0.5 everywhere: same start for every layer and step, deterministic.</td></tr>
+<tr><td>Upsample logits to 128 (bilinear)</td><td>Features are 16×16 (mid 8×8, latent 64×64); all predictions are compared at one common resolution.</td></tr>
+<tr><td>Masks downsampled with BOX filter</td><td>Each 128×128 cell gets the fraction of shadow pixels in it (a soft label in [0,1]). Binarised at 0.5 for the metrics.</td></tr>
+<tr><td>One conv with L outputs</td><td>All 5 labels in one forward pass, but each output channel has its own weights, so it is the same as 5 separate probes.</td></tr>
+<tr><td>Adam, lr 1e-3, 30 epochs, batch 64</td><td>A convex problem (logistic regression per pixel); converges well within 30 epochs.</td></tr>
+<tr><td>Split by prompt, 75/25, fixed seed</td><td>Both seeds of a prompt land on the same side, so the probe is never tested on a near-copy of a training image.</td></tr>
+</table>
+
+<p class="q"><span class="star">★</span> How do you compute AP?</p>
+<pre>y = (target.flatten() &gt;= 0.5)                 # true labels of all test pixels
+order = argsort(prob.flatten(), descending=True)
+y = y[order]
+precision_at_k = cumsum(y) / arange(1, len(y) + 1)
+AP = sum(precision_at_k * y) / sum(y)         # mean precision at each true pixel</pre>
+<p class="a">“Pooled” AP: all ~4 million test pixels (244 × 128 × 128) ranked together. The per-image AP in the bootstrap and the scatter plot uses the same formula, image by image.</p>
+
+<p class="q">How many probes did you train?</p>
+<p class="a">17 inputs (16 layers + latent) × 15 steps = 255 probes, each with 5 label outputs, for each feature set (trained U-Net and random U-Net). The full sweep took about 25 minutes on an A100.</p>
+
+<p class="q">What is the position-only baseline?</p>
+<p class="a">The average training mask used as the prediction for every test image: it knows where shadows usually are, nothing else. It scores 0.26 for shadow. A probe must beat it to show image-specific knowledge.</p>
+
+<p class="q"><span class="star">★</span> How does the random-weights control work? (<code>random_control.py</code>)</p>
+<p class="a">We build an untrained U-Net with the same architecture and feed it exactly the inputs the trained U-Net saw. These are rebuilt from saved data, not regenerated: step 0 is the seed’s noise; step i is the latent saved after step i−1, scaled by the LMS rule x/√(σ²+1), with the same timestep and prompt embedding. To prove the inputs are rebuilt correctly we ran it with the <i>trained</i> weights and reproduced the saved activations. Random activations can be very large, so each layer is divided by one fixed constant before fp16 storage; standardisation in the probe makes that harmless.</p>
+
+<h2>5. Design decisions (why X and not Y)</h2>
+
+<p class="q"><span class="star">★</span> Why SD v1.4, LMS, 15 steps?</p>
+<p class="a">To match Chen et al., whose probing setup we follow, so results are comparable. SD v1.4 is small enough to generate 2,640 images and store activations for 1,000 on our budget.</p>
+
+<p class="q"><span class="star">★</span> Why self-attention layers, not ResNet blocks or cross-attention?</p>
+<p class="a">Self-attention outputs are per-position features that mix information from the whole image, the place where scene layout should live. Cross-attention mixes in the text. Following Chen et al. also lets us compare.</p>
+
+<p class="q">Why pool to 16×16?</p>
+<p class="a">Disk: native resolution is ~350 MB per image (350 GB for 1,000), pooled to 16 it is ~95 MB (84 GB). The cost is that thin shadows blur and high-resolution layers lose detail. We list it as a limitation.</p>
+
+<p class="q">Why generated images and not real photos?</p>
+<p class="a">For real photos we would have to invert them into the diffusion process (e.g. DDIM inversion), which adds error. With generated images we know the exact noise, every step and the final image.</p>
+
+<p class="q"><span class="star">★</span> Why never say “shadow” in the prompt?</p>
+<p class="a">If the text says “shadow”, the probe could read it from the prompt rather than from the model’s own scene reasoning. Prompts only say the light is strong (e.g. “harsh midday sunlight”), which suggests a shadow exists but not where.</p>
+
+<p class="q">How did you design the prompts?</p>
+<p class="a">Templates of object × scene × lighting, one main object on open hard ground in direct sun. A 40-image pilot showed which scenes and objects fail (lawns, beaches, asphalt hide shadows; tiny objects or animals with face artifacts), and we removed them (prompt version v2). An A/B pilot showed that extra wording (“full view, wide shot”, a negative prompt) barely helped, so we kept the plain version: about 40% of images have a clear shadow, which seems to be SD v1.4’s limit.</p>
+
+<p class="q">Why oversample (2,640) and filter to 1,000?</p>
+<p class="a">Many SD images have no clear cast shadow. Generating two seeds per prompt and keeping the top 1,000 by cast-shadow score (cast area ÷ object area ≥ 0.10, object 1–45% of the image) means the probes learn from images that actually contain a shadow.</p>
+
+<p class="q">Why SILT and TRACER?</p>
+<p class="a">SILT is a recent (ICCV 2023) shadow detector with public weights trained on SBU. TRACER is the salient-object detector Chen et al. used, so our object label matches theirs.</p>
+
+<p class="q">Why the darkness controls?</p>
+<p class="a">To separate “shadow” from “dark”. <i>dark</i> = the darkest pixels with the same area as the shadow (area-matched, so the comparison is fair). <i>dark, not shadow</i> = dark pixels outside the shadow (black objects, tyres, hair). If the probe were reading darkness, it would decode these as well as shadow.</p>
+
+<p class="q">Why split by prompt instead of by image?</p>
+<p class="a">Two seeds of the same prompt produce similar scenes. If one were in training and the other in testing, the test would be easier than it should be.</p>
+
+<p class="q">Why a bootstrap over prompts?</p>
+<p class="a">To get confidence intervals on things like “step at which shadow reaches 90%”. We resample test prompts with replacement 2,000 times, re-pick the best layer each time, and read off the step. Resampling by prompt respects the fact that two seeds of a prompt are not independent.</p>
+
+<h2>6. ★ Problems we hit and how we fixed them</h2>
+<p>These are the best proof that you did the work. Pick two you can tell well.</p>
+<table>
+<tr><th style="width:28%">Problem</th><th>What happened and the fix</th></tr>
+<tr><td><b>Shadow labels included the object</b></td><td>On average 25% of each SILT shadow mask was on the object itself: dark materials such as a brown horse, a black scooter, wooden crate slats. We removed object pixels from the shadow mask. With the old labels shadow and darkness were almost tied (0.82 vs 0.80); with fixed labels shadow clearly beats darkness (0.78 vs 0.70). This changed our conclusions, so we reran everything on the new labels (<code>labels_v2</code>).</td></tr>
+<tr><td><b>SILT’s crop test-time augmentation</b></td><td>SILT’s default also predicts on 2×2 zoomed crops. On our images that added 18% of the mask, mostly railings, window frames and texture. We switched to whole-image only (<code>--no-crop</code>). Together with removing object pixels, Good masks went from 4/40 to 23/40 on a 40-image check.</td></tr>
+<tr><td><b>Determinism between passes</b></td><td>Pass 2 must reproduce pass 1 exactly. We seed the noise with a CPU generator (same on CUDA, Apple MPS, CPU) and set cuDNN deterministic. <code>compare_images.py</code> confirmed 1000/1000 identical images.</td></tr>
+<tr><td><b>Forward hooks replacing outputs</b></td><td>A PyTorch forward hook that returns a value <i>replaces</i> the layer output. Our hook returns nothing, so generation is unchanged.</td></tr>
+<tr><td><b>Layer order</b></td><td><code>named_modules()</code> lists the mid block last; we sort explicitly to encoder → mid → decoder.</td></tr>
+<tr><td><b>Black images on the Mac</b></td><td>fp16 on Apple MPS or CPU gives NaN/black images; we use fp16 only on CUDA and fp32 elsewhere.</td></tr>
+<tr><td><b>TRACER reads <code>sys.argv</code> at import</b></td><td>Its modules parse command-line arguments when imported; we pass a fake argv before importing.</td></tr>
+<tr><td><b>HPC environment</b></td><td>The upload dropped <code>third_party/</code> (SILT, TRACER code), so we re-cloned it; a timm install pulled a torchvision version that didn’t match torch, so we pinned it. Cloud GPU nodes sometimes failed to start (one job needed 14 restarts), so <code>generate.py</code> is resumable.</td></tr>
+<tr><td><b>Huge random-network activations</b></td><td>Random weights give values that overflow fp16; we divide each layer by a fixed constant before storing.</td></tr>
+<tr><td><b>Cast masks spill into background shade</b></td><td>Tried two fixes: an SSIS model (old code would not build) and a light-direction rule (blind A/B 25/11/14, not significant). Kept the original masks and reported the attempt.</td></tr>
+</table>
+
+<h2>7. Statistics questions</h2>
+
+<p class="q">What is Cohen’s kappa, and why is it only 0.18 for shadow?</p>
+<p class="a">κ = (p<sub>o</sub> − p<sub>e</sub>) / (1 − p<sub>e</sub>): observed agreement corrected for the agreement expected by chance from each rater’s rating frequencies. Almost every shadow mask was rated Good, so chance agreement p<sub>e</sub> is already high and κ comes out low even though we agreed 70% of the time. This is the “prevalence paradox”. Gwet’s AC1 handles skewed ratings better: 0.63. We also agreed 98% of the time on usable vs poor.</p>
+
+<p class="q">What test did you use for the A/B comparison?</p>
+<p class="a">A two-sided sign test on the images where the rater had a preference: 25 new vs 14 old (ties dropped), binomial with p = 0.5, giving p = 0.11. Not significant at 0.05.</p>
+
+<p class="q">Why Spearman and not Pearson for “why images differ”?</p>
+<p class="a">Spearman uses ranks, so it doesn’t assume a straight-line relationship and is robust to outliers; AP and thinness are bounded and skewed.</p>
+
+<p class="q">How did you define “emergence” at 50% or 90%?</p>
+<p class="a">Progress = (best AP at a step − position-only AP) / (best AP over all steps − position-only AP). The emergence step is the first step where progress ≥ 0.5 or 0.9. Shadow: 50% at step 1, 90% at step 5.</p>
+
+<p class="q">Isn’t 244 test images too few?</p>
+<p class="a">Each image gives 16,384 scored pixels, so pooled AP is stable, and the bootstrap over prompts gives intervals. A second full run reproduced the AP numbers exactly. The weaker spots are the 50-image human check and the 11-image Good-cast subset, which we say.</p>
+
+<h2>8. Limitations and how to answer critiques</h2>
+<table>
+<tr><th style="width:36%">Critique</th><th>Short answer</th></tr>
+<tr><td>“Readable doesn’t mean used.”</td><td>Agreed: a probe shows the information is present and linearly readable, not that the model relies on it. Next step: an intervention on dec2–3.</td></tr>
+<tr><td>“Labels are noisy.”</td><td>Yes. Human check: 95% of shadow masks usable, and noise lowers our AP, so it’s conservative.</td></tr>
+<tr><td>“Best layer chosen on test.”</td><td>Slightly optimistic, but top layers differ by 0.01–0.03, and the bootstrap re-picks the layer.</td></tr>
+<tr><td>“Layer comparison isn’t fair.”</td><td>True: everything pooled to 16×16 and channel counts differ (320/640/1280). We claim a region, not a single layer.</td></tr>
+<tr><td>“Only one model and generated images.”</td><td>Yes: SD v1.4, LMS, 15 steps, simple scenes with strong sun. Results may differ for other models or real photos.</td></tr>
+<tr><td>“Prompts mention strong sunlight.”</td><td>That says a shadow exists, not where it is. The probe must find the location, which the text doesn’t give.</td></tr>
+</table>
+
+<h2>9. If you are asked how you built it</h2>
+<div class="warn">
+<p>You had permission to use an AI agent. Say so plainly if asked; don’t hide it. A good answer: <i>“We had permission to use an AI coding agent for the implementation. We made the research decisions, ran every job, checked the outputs and labels by hand, and we can explain any part of the code.”</i></p>
+<p>Decisions that were genuinely <b>yours</b> during the project, which you can talk about: keeping the original cast masks after the A/B; stopping SSIS when it wasn’t worth the time; doing the human labeling together and checking agreement; asking for the LLM-vs-human comparison; choosing to report the dropped cast-lag claim honestly.</p>
+</div>
+
+<h3>Questions designed to test whether you understand the code</h3>
+<p class="q">“Walk me through what happens to one image, from prompt to a point on your plot.”</p>
+<p class="a">Prompt → CLIP text embedding → seeded noise 4×64×64 → 15 LMS steps; at each step hooks save the 16 self-attention maps (pooled to 16×16). Final latent → VAE → 512×512 image → SILT and TRACER masks → cast and dark masks → downsampled to 128×128. For each layer and step, a 1×1 probe is trained on the 756 training images and scored on the 244 test images; the best layer’s AP at each step gives the curve.</p>
+
+<p class="q">“What shape is the probe’s weight for dec2_l1?”</p>
+<p class="a">dec2_l1 has 1280 channels, and there are 5 labels, so the conv weight is [5, 1280, 1, 1] plus a bias of 5.</p>
+
+<p class="q">“Why does the latent baseline have only 4 channels, and what does it tell you?”</p>
+<p class="a">The SD latent is 4×64×64. A probe on it can only use what is visible in the noisy image itself. It reaches only 0.47 at the end versus 0.78 from U-Net layers, and much less early on, so the network knows where the shadow goes before the pixels show it.</p>
+
+<p class="q">“What would break if you recorded batch index 0?”</p>
+<p class="a">You would record the unconditional pass (empty prompt), which doesn’t know the object, so object and shadow probes would be much weaker and not match the image that was generated.</p>
+
+<p class="q">“Why does the probe’s upsampling come before the loss, not after?”</p>
+<p class="a">So the loss is computed at the label resolution (128×128) for every layer, and layers of different sizes are compared on the same targets.</p>
+
+<p class="q">“If you had a day more, what would you change in the code?”</p>
+<p class="a">Pick the layer on a validation split instead of test; store dec3/dec4 at native resolution for shadow only; and add the intervention experiment.</p>
+
+<h3>Things NOT to say</h3>
+<ul>
+<li>Don’t say the model “understands physics” or “uses” the shadow features: we only showed they are readable.</li>
+<li>Don’t say “shadows come after objects”: we dropped that claim.</li>
+<li>Don’t say “accuracy 48%”: it is AP 0.48, and accuracy is the wrong metric here.</li>
+<li>Don’t claim a single best layer: say “the dec2–dec3 region”.</li>
+</ul>
+</body></html>

@@ -1,0 +1,5 @@
+NEW = light-direction rule, OLD = current band rule
+
+A1: n=50 | new better 25 | same 11 | old better 14 | sign test p=0.108
+
+(one annotator only: no consensus / agreement)

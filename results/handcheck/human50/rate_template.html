@@ -1,0 +1,172 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Shadow label check: 2 annotators</title><style>
+body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:1250px;margin:0 auto;padding:0 16px 40px;color:#222}
+.card{border:1px solid #ddd;border-radius:8px;padding:12px;margin:18px 0}.card.done{border-color:#3a9d5d;background:#f6fbf7}
+.card.dis{border-color:#d9822b;background:#fffaf3}
+.row{display:flex;gap:10px}.row figure{margin:0;text-align:center;font-size:13px;color:#555}img{width:384px;border-radius:4px}
+.q{margin:8px 0;font-size:15px}.q b{display:inline-block;width:250px}label{margin-right:14px;cursor:pointer}
+.guide{background:#f3f7fd;border-left:4px solid #2a78d6;padding:10px 14px}
+#bar{position:sticky;top:0;background:#fff;padding:10px 0;border-bottom:1px solid #ddd;z-index:9;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+button{font-size:14px;padding:6px 12px;cursor:pointer}input[type=text]{width:600px}
+.who button.on{background:#2a78d6;color:#fff;border-color:#2a78d6}.who input{width:110px;font-size:14px}
+.anns{display:flex;gap:16px;margin-top:8px}.ann{flex:1;border:1px dashed #ccc;border-radius:6px;padding:6px 10px}
+.ann.ok{border-style:solid;border-color:#3a9d5d}.who-l{font-weight:600;color:#2a78d6;margin-bottom:2px}
+.ann .q b{display:block;width:auto}.ann input[type=text]{width:95%}.pill{display:inline-block;padding:2px 8px;border-radius:10px;background:#eee;font-size:13px;margin-right:6px}
+.pill.bad{background:#fde3c8}.hidden{display:none}#stats table{border-collapse:collapse;margin:8px 0}
+#stats td,#stats th{border:1px solid #ddd;padding:4px 10px;text-align:center}.muted{color:#777;font-size:13px}
+</style></head><body>
+<h1>Shadow label check: 50 test images, 2 annotators</h1>
+<div class="guide">
+<p><b>Two annotators, one page:</b> each image has a row for annotator 1 and a row for annotator 2. Type your names at the top, then each person clicks
+their own row. To keep Cohen's kappa meaningful, <b>click your own answer before looking at the other person's, and don't discuss an image until both have answered it</b>.</p>
+<p><b>Blue = "shadow" mask.</b> Should cover <i>all</i> shadows in the scene (ground, walls, other objects), but <i>not</i> the main object itself, and not things that are just dark-coloured (dark paint, black clothes, night sky).</p>
+<p><b>Yellow = "cast shadow" mask.</b> Should cover the shadow <i>the main object throws</i> next to itself. Ignore other shadows here.</p>
+<p><b>Good</b> = covers most of the right area (about 80%+) with little extra. <b>Okay</b> = right idea but clearly misses or adds a chunk. <b>Poor</b> = mostly wrong, or marks the wrong thing.
+No real shadow and the mask is (almost) empty = <b>Good</b>. About 20-40 seconds per image.</p>
+<p>When all 50 have both answers, the <b>Agreement</b> step unlocks: it shows Cohen's kappa, then lists only the disagreements so you can settle each one together.</p></div>
+
+<div id="bar">
+  <span class="who">Annotator:
+1 <input id="n_A1" placeholder="name" onchange="setName('A1',this.value)">
+    2 <input id="n_A2" placeholder="name" onchange="setName('A2',this.value)"></span>
+  <span class="who"><button id="b_rate" onclick="setWho('rate')">Rate</button>
+    <button id="b_final" onclick="setWho('final')">Agreement</button></span>
+  <span id="count"></span>
+  <button onclick="exportCsv()">Export / Download ratings</button>
+  <label><button onclick="document.getElementById('imp').click()">Import CSV</button><input id="imp" type="file" accept=".csv" class="hidden" onchange="importCsv(this.files[0])"></label>
+</div>
+<div id="stats"></div>
+<div id="cards"></div>
+<script>
+const STEMS = __STEMS__;
+const KEY = "human50_two_annotators";
+const NAME = {g: "Good", o: "Okay", p: "Poor"}, F = ["shadow", "cast"];
+let D = JSON.parse(localStorage.getItem(KEY) || "null");
+if (!D) {                                   // first run: carry over any answers from the 1-annotator page as annotator 1
+  D = {A1: JSON.parse(localStorage.getItem("human50_ratings") || "{}"), A2: {}, final: {}, names: {A1: "", A2: ""}, who: "rate"};
+}
+if (D.who !== "final") D.who = "rate";
+const save = () => localStorage.setItem(KEY, JSON.stringify(D));
+const complete = a => STEMS.every(s => D[a][s] && D[a][s].shadow && D[a][s].cast);
+const nDone = a => STEMS.filter(s => D[a][s] && D[a][s].shadow && D[a][s].cast).length;
+
+function kappa(a, b, weighted) {               // Cohen's kappa over categories g/o/p (linear weights if weighted)
+  const C = ["g", "o", "p"], n = a.length; if (!n) return NaN;
+  const w = (i, j) => weighted ? 1 - Math.abs(i - j) / 2 : (i === j ? 1 : 0);
+  const pa = C.map(c => a.filter(x => x === c).length / n), pb = C.map(c => b.filter(x => x === c).length / n);
+  let po = 0, pe = 0;
+  for (let k = 0; k < n; k++) po += w(C.indexOf(a[k]), C.indexOf(b[k]));
+  po /= n; C.forEach((_, i) => C.forEach((_, j) => pe += w(i, j) * pa[i] * pb[j]));
+  return pe === 1 ? 1 : (po - pe) / (1 - pe);
+}
+function statsHtml() {
+  let h = "<h2>Agreement between the two annotators (independent ratings)</h2>";
+  F.forEach(f => {
+    const a = STEMS.map(s => D.A1[s][f]), b = STEMS.map(s => D.A2[s][f]);
+    const agree = a.filter((x, i) => x === b[i]).length;
+    h += `<h3>${f === "shadow" ? "Blue shadow mask" : "Yellow cast-shadow mask"}</h3>
+      <p>Raw agreement <b>${agree}/${a.length} (${Math.round(100 * agree / a.length)}%)</b> &nbsp;·&nbsp;
+      Cohen's kappa <b>${kappa(a, b, false).toFixed(2)}</b> &nbsp;·&nbsp; weighted kappa (Good/Okay/Poor are ordered) <b>${kappa(a, b, true).toFixed(2)}</b></p>
+      <table><tr><th>${D.names.A1 || "Annotator 1"} ↓ / ${D.names.A2 || "Annotator 2"} →</th><th>Good</th><th>Okay</th><th>Poor</th></tr>` +
+      ["g", "o", "p"].map(r => `<tr><th>${NAME[r]}</th>` + ["g", "o", "p"].map(c =>
+        `<td>${a.filter((x, i) => x === r && b[i] === c).length}</td>`).join("") + "</tr>").join("") + "</table>";
+  });
+  return h + `<p class="muted">Kappa guide: &lt;0.20 slight, 0.21-0.40 fair, 0.41-0.60 moderate, 0.61-0.80 substantial, &gt;0.80 almost perfect.
+    Below: every image where you disagreed. Discuss it together and pick one final answer. Images you agreed on are final already.</p>`;
+}
+function radios(s, f, who) {
+  const cur = (D[who][s] || {})[f];
+  return ["g", "o", "p"].map(v => `<label><input type="radio" name="${who}_${s}_${f}" value="${v}" ${cur === v ? "checked" : ""}
+    onchange="setv('${who}','${s}','${f}','${v}')"> ${NAME[v]}</label>`).join("");
+}
+function setv(who, s, f, v) { D[who][s] = D[who][s] || {}; D[who][s][f] = v; save(); mark(); }
+function setName(a, v) { D.names[a] = v; save(); if (D.who === "rate") render(); }
+function disagree(s, f) { return D.A1[s][f] !== D.A2[s][f]; }
+function render() {
+  const who = D.who;
+  ["rate", "final"].forEach(a => document.getElementById("b_" + a).classList.toggle("on", who === a));
+  document.getElementById("n_A1").value = D.names.A1; document.getElementById("n_A2").value = D.names.A2;
+  const st = document.getElementById("stats"), cards = document.getElementById("cards");
+  if (who === "final") {
+    if (!(complete("A1") && complete("A2"))) {
+      st.innerHTML = `<p><b>Locked:</b> both annotators must finish first (annotator 1: ${nDone("A1")}/50, annotator 2: ${nDone("A2")}/50).
+        If you rated on different computers, Import the other person's CSV here first.</p>`; cards.innerHTML = ""; mark(); return;
+    }
+    st.innerHTML = statsHtml();
+    const dis = STEMS.filter(s => F.some(f => disagree(s, f)));
+    cards.innerHTML = dis.length ? dis.map((s, i) => card(s, STEMS.indexOf(s), "final")).join("") : "<p><b>No disagreements.</b></p>";
+  } else { st.innerHTML = ""; cards.innerHTML = STEMS.map((s, i) => card(s, i, who)).join(""); }
+  mark();
+}
+function card(s, i, who) {
+  let q;
+  if (who === "final") {
+    q = F.map(f => {
+      const lab = f === "shadow" ? "Blue shadow mask" : "Yellow cast-shadow mask";
+      if (!disagree(s, f)) return `<div class="q"><b>${lab}</b><span class="pill">both said ${NAME[D.A1[s][f]]}: final</span></div>`;
+      return `<div class="q"><b>${lab}</b><span class="pill bad">1: ${NAME[D.A1[s][f]]}</span><span class="pill bad">2: ${NAME[D.A2[s][f]]}</span>
+        &nbsp; final → ${radios(s, f, "final")}</div>`;
+    }).join("") + `<div class="q muted">Notes: 1: ${(D.A1[s].notes || "-")} &nbsp;|&nbsp; 2: ${(D.A2[s].notes || "-")}</div>`;
+  } else {
+    q = ["A1", "A2"].map(a => `<div class="ann"><div class="who-l">${D.names[a] || "Annotator " + a.slice(1)}</div>
+      <div class="q"><b>Blue shadow mask is…</b>${radios(s, "shadow", a)}</div>
+      <div class="q"><b>Yellow cast-shadow mask is…</b>${radios(s, "cast", a)}</div>
+      <div class="q"><b>Notes (optional)</b><input type="text" value="${((D[a][s] || {}).notes || "").replace(/"/g, "&quot;")}"
+        onchange="setv('${a}','${s}','notes',this.value)"></div></div>`).join("");
+    q = `<div class="anns">${q}</div>`;
+  }
+  return `<div class="card" id="c_${s}"><b>${i + 1}. ${s}</b>
+    <div class="row"><figure><img src="pics/${s}_img.jpg" loading="lazy"><figcaption>image</figcaption></figure>
+    <figure><img src="pics/${s}_shadow.jpg" loading="lazy"><figcaption>blue = shadow mask</figcaption></figure>
+    <figure><img src="pics/${s}_cast.jpg" loading="lazy"><figcaption>yellow = cast shadow mask</figcaption></figure></div>${q}</div>`;
+}
+function finalOf(s, f) { return disagree(s, f) ? (D.final[s] || {})[f] : D.A1[s][f]; }
+function mark() {
+  const who = D.who; let txt = `annotator 1: ${nDone("A1")}/50 · annotator 2: ${nDone("A2")}/50`;
+  if (who === "rate") STEMS.forEach(s => { const el = document.getElementById("c_" + s);
+    const ok = a => { const r = D[a][s] || {}; return !!(r.shadow && r.cast); };
+    if (el) { el.classList.toggle("done", ok("A1") && ok("A2"));
+      el.querySelectorAll(".ann").forEach((x, i) => x.classList.toggle("ok", ok(["A1", "A2"][i]))); } });
+  if (who === "final" && complete("A1") && complete("A2")) {
+    const dis = STEMS.filter(s => F.some(f => disagree(s, f)));
+    const left = dis.filter(s => F.some(f => disagree(s, f) && !finalOf(s, f))).length;
+    txt += ` · disagreements resolved: ${dis.length - left}/${dis.length}`;
+    dis.forEach(s => { const el = document.getElementById("c_" + s);
+      if (el) { const ok = F.every(f => finalOf(s, f)); el.classList.toggle("done", ok); el.classList.toggle("dis", !ok); } });
+  }
+  document.getElementById("count").textContent = txt;
+}
+function setWho(a) {
+  D.who = a; save(); render(); window.scrollTo(0, 0);
+}
+function exportCsv() {
+  const esc = x => '"' + String(x || "").replace(/"/g, '""') + '"';
+  const rows = ["stem,annotator,name,shadow,cast,notes"];
+  ["A1", "A2"].forEach(a => STEMS.forEach(s => { const r = D[a][s] || {};
+    if (r.shadow || r.cast || r.notes) rows.push([s, a, esc(D.names[a]), r.shadow || "", r.cast || "", esc(r.notes)].join(",")); }));
+  if (complete("A1") && complete("A2")) STEMS.forEach(s => rows.push([s, "final", "", finalOf(s, "shadow") || "", finalOf(s, "cast") || "", ""].join(",")));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.join("\n") + "\n"], {type: "text/csv"}));
+  a.download = "human_ratings.csv"; a.click();
+}
+function parseCsv(t) {                          // small CSV parser (handles quoted fields)
+  const out = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < t.length; i++) { const ch = t[i];
+    if (q) { if (ch === '"' && t[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+    else if (ch === '"') q = true; else if (ch === ",") { row.push(cur); cur = ""; }
+    else if (ch === "\n") { row.push(cur); out.push(row); row = []; cur = ""; } else if (ch !== "\r") cur += ch; }
+  if (cur || row.length) { row.push(cur); out.push(row); }
+  return out;
+}
+function importCsv(file) {
+  if (!file) return;
+  file.text().then(t => {
+    const [h, ...rows] = parseCsv(t); const ix = k => h.indexOf(k); let n = 0;
+    rows.forEach(r => { const a = r[ix("annotator")]; if (!["A1", "A2", "final"].includes(a)) return;
+      if (a === "final") return;                                   // finals are recomputed here
+      D[a][r[ix("stem")]] = {shadow: r[ix("shadow")], cast: r[ix("cast")], notes: r[ix("notes")]};
+      if (r[ix("name")]) D.names[a] = r[ix("name")]; n++; });
+    save(); render(); alert(`Imported ${n} ratings.`);
+  });
+}
+render();
+</script></body></html>
